@@ -1,0 +1,518 @@
+name: Build & Release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: "Tag versi rilis ('auto' untuk naik otomatis, atau isi manual mis. v1.7.0)"
+        required: true
+        default: "auto"
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Accept Android SDK licenses & install SDK 36.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Using ANDROID SDK_ROOT=$SDK_ROOT"
+          if [ ! -w "$SDK_ROOT" ]; then
+            sudo chown -R "$(id -un):$(id -gn)" "$SDK_ROOT" 2>/dev/null || true
+          fi
+          mkdir -p "$SDK_ROOT/licenses"
+          chmod -R u+rwX "$SDK_ROOT/licenses" 2>/dev/null || true
+          printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n' > "$SDK_ROOT/licenses/android-sdk-license"
+          printf '\n84831b9409646a918e30573bab4c9c91346d8abd\n' > "$SDK_ROOT/licenses/android-sdk-preview-license"
+          printf '\n33b6a2b64607f11b759f320ef9dff4ae5c47d97a\n' > "$SDK_ROOT/licenses/google-gdk-license"
+          printf '\n601085b94cd77f0b54ff86406957099ebe79c4d6\n' > "$SDK_ROOT/licenses/android-googletv-license"
+
+          SDK_MGR="$(command -v sdkmanager || true)"
+          if [ -z "$SDK_MGR" ]; then
+            SDK_MGR=$(find -L "$SDK_ROOT" -maxdepth 5 -name sdkmanager 2>/dev/null | head -n 1 || true)
+          fi
+          echo "Found sdkmanager: ${SDK_MGR:-NONE}"
+          if [ -n "$SDK_MGR" ]; then
+            chmod +x "$SDK_MGR" 2>/dev/null || true
+            set +o pipefail
+            yes | "$SDK_MGR" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+            yes | "$SDK_MGR" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0"
+            set -o pipefail
+          else
+            echo "::warning::sdkmanager tidak ditemukan di $SDK_ROOT"
+          fi
+          echo "Android SDK platforms:"
+          ls -1 "$SDK_ROOT/platforms" 2>/dev/null || true
+          echo "Android SDK build-tools:"
+          ls -1 "$SDK_ROOT/build-tools" 2>/dev/null || true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Prepare & verify Firebase google-services.json
+        env:
+          SECRET_GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          SECRET_GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ ! -f app/google-services.json ]; then
+            if [ -n "${SECRET_GOOGLE_SERVICES_JSON:-}" ]; then
+              printf '%s' "$SECRET_GOOGLE_SERVICES_JSON" > app/google-services.json
+              echo "Memulihkan app/google-services.json dari GitHub Secret GOOGLE_SERVICES_JSON."
+            elif [ -n "${SECRET_GOOGLE_SERVICES_JSON_B64:-}" ]; then
+              python3 -c '
+          import base64, os, sys
+          raw = os.environ.get("SECRET_GOOGLE_SERVICES_JSON_B64", "")
+          cleaned = "".join(raw.split())
+          sys.stdout.buffer.write(base64.b64decode(cleaned))
+          ' > app/google-services.json
+              echo "Memulihkan app/google-services.json dari GitHub Secret GOOGLE_SERVICES_JSON_B64."
+            fi
+          fi
+
+          if [ -f app/google-services.json ]; then
+            python3 - <<'PY'
+          import json, os, re
+          with open("app/build.gradle.kts", "r", encoding="utf-8") as gf:
+              gtext = gf.read()
+          app_id_match = re.search(r'applicationId\s*=\s*"([^"]+)"', gtext)
+          target_pkg = app_id_match.group(1) if app_id_match else "com.andee.uslkje"
+          with open("app/google-services.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+          matched = [
+              c for c in data.get("client", [])
+              if c.get("client_info", {}).get("android_client_info", {}).get("package_name", "") == target_pkg
+          ]
+          if not matched:
+              print(f"::warning::app/google-services.json tidak berisi client {target_pkg}; Login Google & Firebase AI Logic mungkin tidak aktif.")
+          else:
+              hashes = [
+                  oc.get("android_info", {}).get("certificate_hash", "").lower()
+                  for c in matched
+                  for oc in c.get("oauth_client", [])
+                  if oc.get("client_type") == 1 and oc.get("android_info", {}).get("certificate_hash")
+              ]
+              print(f"Firebase google-services.json terverifikasi untuk {target_pkg} (certificate_hash={hashes or ['none']}).")
+          PY
+          else
+            echo "::warning::app/google-services.json tidak ditemukan dan secret GOOGLE_SERVICES_JSON belum diisi. Login Google tidak akan aktif sampai secret tersebut diisi atau file dimuat manual di aplikasi."
+            {
+              echo "### Perhatian: Konfigurasi Firebase Belum Terpasang"
+              echo "File \`app/google-services.json\` tidak terbawa ke GitHub dan secret \`GOOGLE_SERVICES_JSON\` belum diisi, sehingga **Login Google** pada APK ini membutuhkan:"
+              echo "1. Salin isi \`app/google-services.json\` dari AI Studio ke **GitHub Repository -> Settings -> Secrets and variables -> Actions -> GOOGLE_SERVICES_JSON** lalu jalankan ulang workflow ini, **atau**"
+              echo "2. Export/build APK langsung dari menu AI Studio, **atau**"
+              echo "3. Pilih file \`google-services.json\` langsung lewat tombol di layar login aplikasi."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Prepare signing keystore & auto version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION_TAG: ${{ inputs.version_tag }}
+          SECRET_KEYSTORE_B64: ${{ secrets.ASU_DEBUG_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          decode_b64_to_file() {
+            python3 -c '
+          import base64, sys
+          raw = sys.stdin.read()
+          cleaned = "".join(raw.split())
+          sys.stdout.buffer.write(base64.b64decode(cleaned))
+          ' > "$1"
+          }
+
+          verify_keystore() {
+            keytool -list -keystore "$1" -storepass android -alias androiddebugkey >/dev/null 2>&1
+          }
+
+          get_sha1() {
+            keytool -list -v -keystore "$1" -storepass android -alias androiddebugkey 2>/dev/null \
+              | grep -iE "SHA1:|SHA-1:" | head -n 1 | awk '{print $2}' || true
+          }
+
+          EXPECTED_HASHES=$(python3 - <<'PY'
+          import json, os, re
+          if not os.path.exists("app/google-services.json"):
+              print("")
+              raise SystemExit(0)
+          with open("app/build.gradle.kts", "r", encoding="utf-8") as gf:
+              gtext = gf.read()
+          m = re.search(r'applicationId\s*=\s*"([^"]+)"', gtext)
+          pkg = m.group(1) if m else "com.andee.uslkje"
+          with open("app/google-services.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+          hashes = []
+          for c in data.get("client", []):
+              if c.get("client_info", {}).get("android_client_info", {}).get("package_name", "") == pkg:
+                  for oc in c.get("oauth_client", []):
+                      h = oc.get("android_info", {}).get("certificate_hash", "").replace(":", "").lower().strip()
+                      if h:
+                          hashes.append(h)
+          print(",".join(hashes))
+          PY
+          )
+
+          matches_firebase_hash() {
+            local sha_norm
+            sha_norm=$(printf '%s' "$1" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+            [ -n "$sha_norm" ] && [ -n "$EXPECTED_HASHES" ] && printf ',%s,' "$EXPECTED_HASHES" | grep -q ",$sha_norm,"
+          }
+
+          rm -f /tmp/ks_repo.keystore /tmp/ks_secret.keystore debug.keystore
+          REPO_SHA1=""
+          SECRET_SHA1=""
+
+          if [ -f debug.keystore.base64 ]; then
+            decode_b64_to_file /tmp/ks_repo.keystore < debug.keystore.base64 || true
+            if [ -f /tmp/ks_repo.keystore ] && verify_keystore /tmp/ks_repo.keystore; then
+              REPO_SHA1=$(get_sha1 /tmp/ks_repo.keystore)
+            else
+              rm -f /tmp/ks_repo.keystore
+            fi
+          fi
+
+          if [ -n "${SECRET_KEYSTORE_B64:-}" ]; then
+            printf '%s' "$SECRET_KEYSTORE_B64" | decode_b64_to_file /tmp/ks_secret.keystore || true
+            if [ -f /tmp/ks_secret.keystore ] && verify_keystore /tmp/ks_secret.keystore; then
+              SECRET_SHA1=$(get_sha1 /tmp/ks_secret.keystore)
+            else
+              rm -f /tmp/ks_secret.keystore
+            fi
+          fi
+
+          KEYSTORE_SOURCE=""
+          if [ -f /tmp/ks_repo.keystore ] && matches_firebase_hash "$REPO_SHA1"; then
+            cp /tmp/ks_repo.keystore debug.keystore
+            KEYSTORE_SOURCE="repo-debug.keystore.base64 (matched Firebase)"
+            if [ -n "$SECRET_SHA1" ] && ! matches_firebase_hash "$SECRET_SHA1"; then
+              echo "::warning::Secret ASU_DEBUG_KEYSTORE_BASE64 ($SECRET_SHA1) tidak cocok dengan google-services.json ($EXPECTED_HASHES), jadi memakai debug.keystore.base64 dari repo ($REPO_SHA1)."
+            fi
+          elif [ -f /tmp/ks_secret.keystore ] && matches_firebase_hash "$SECRET_SHA1"; then
+            cp /tmp/ks_secret.keystore debug.keystore
+            KEYSTORE_SOURCE="github-secret (matched Firebase)"
+          elif [ -f /tmp/ks_repo.keystore ]; then
+            cp /tmp/ks_repo.keystore debug.keystore
+            KEYSTORE_SOURCE="repo-debug.keystore.base64"
+          elif [ -f /tmp/ks_secret.keystore ]; then
+            cp /tmp/ks_secret.keystore debug.keystore
+            KEYSTORE_SOURCE="github-secret"
+          else
+            echo "::warning::debug.keystore.base64 & secret ASU_DEBUG_KEYSTORE_BASE64 tidak ditemukan/valid. Membuat keystore sementara..."
+            keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            base64 -w 76 debug.keystore > debug.keystore.base64
+            KEYSTORE_SOURCE="generated"
+          fi
+          rm -f /tmp/ks_repo.keystore /tmp/ks_secret.keystore
+
+          git fetch --tags --force >/dev/null 2>&1 || true
+
+          SIGN_SHA1=$(get_sha1 debug.keystore)
+          SIGN_SHA256=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -iE "SHA256:|SHA-256:" | head -n 1 | awk '{print $2}' || true)
+          SHA1_MATCH_STATUS="unknown"
+          if [ -n "$EXPECTED_HASHES" ]; then
+            if matches_firebase_hash "$SIGN_SHA1"; then
+              SHA1_MATCH_STATUS="MATCHED"
+            else
+              SHA1_MATCH_STATUS="MISMATCH (APK SHA-1=$SIGN_SHA1, Firebase=$EXPECTED_HASHES)"
+              echo "::warning::SHA-1 keystore ($SIGN_SHA1) belum cocok dengan certificate_hash di google-services.json ($EXPECTED_HASHES). Login Google akan gagal dengan Developer Error 10 sampai SHA-1 ini ditambahkan ke Firebase Console atau debug.keystore.base64 yang cocok dipush ke GitHub."
+            fi
+          fi
+          echo "Keystore source: ${KEYSTORE_SOURCE}, SHA1=${SIGN_SHA1:-unknown}, SHA256=${SIGN_SHA256:-unknown}, FirebaseMatch=${SHA1_MATCH_STATUS}"
+          export SIGN_SHA1 SIGN_SHA256 SHA1_MATCH_STATUS
+
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import urllib.request
+
+          gradle_path = "app/build.gradle.kts"
+          with open(gradle_path, "r", encoding="utf-8") as f:
+              gradle_text = f.read()
+
+          ver_match = re.search(r'versionName\s*=\s*"([^"]+)"', gradle_text)
+          code_match = re.search(r'versionCode\s*=\s*(\d+)', gradle_text)
+          app_id_match = re.search(r'applicationId\s*=\s*"([^"]+)"', gradle_text)
+          base_ver_str = ver_match.group(1) if ver_match else "1.6.11"
+          base_code = int(code_match.group(1)) if code_match else 1006110
+          app_id = app_id_match.group(1) if app_id_match else "com.andee.uslkje"
+
+          def parse_semver(raw: str):
+              cleaned = raw.strip().lstrip("vV").split("-")[0].split("+")[0]
+              nums = [int(x) for x in re.findall(r"\d+", cleaned)]
+              if not nums:
+                  return None
+              major = nums[0]
+              minor = nums[1] if len(nums) > 1 else 0
+              patch = nums[2] if len(nums) > 2 else 0
+              return (major, minor, patch)
+
+          candidates = []
+          known_tags = set()
+          base_tuple = parse_semver(base_ver_str)
+          if base_tuple:
+              candidates.append(base_tuple)
+
+          try:
+              tags_out = subprocess.check_output(["git", "tag", "-l"], text=True)
+              for line in tags_out.splitlines():
+                  t = line.strip()
+                  if t:
+                      known_tags.add(t.lstrip("vV"))
+                  parsed = parse_semver(t)
+                  if parsed:
+                      candidates.append(parsed)
+          except Exception:
+              pass
+
+          repo_slug = os.environ.get("GITHUB_REPOSITORY", "").strip()
+          gh_token = os.environ.get("GH_TOKEN", "").strip()
+          if repo_slug and gh_token:
+              for endpoint in (
+                  f"https://api.github.com/repos/{repo_slug}/releases?per_page=100",
+                  f"https://api.github.com/repos/{repo_slug}/tags?per_page=100",
+              ):
+                  try:
+                      req = urllib.request.Request(
+                          endpoint,
+                          headers={
+                              "Accept": "application/vnd.github+json",
+                              "Authorization": f"Bearer {gh_token}",
+                              "User-Agent": "ASU-CI-Updater",
+                          },
+                      )
+                      with urllib.request.urlopen(req, timeout=15) as resp:
+                          items = json.loads(resp.read().decode("utf-8"))
+                          for item in items:
+                              tag_val = (item.get("tag_name") or item.get("name") or "").strip()
+                              if tag_val:
+                                  known_tags.add(tag_val.lstrip("vV"))
+                              parsed = parse_semver(tag_val)
+                              if parsed:
+                                  candidates.append(parsed)
+                              body_val = item.get("body") or ""
+                              vc_match = re.search(r"versionCode\s+(\d+)", body_val, re.IGNORECASE)
+                              if vc_match:
+                                  base_code = max(base_code, int(vc_match.group(1)))
+                  except Exception as exc:
+                      print(f"Warning querying {endpoint}: {exc}")
+
+          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
+          ref_type = os.environ.get("GITHUB_REF_TYPE", "")
+          ref_name = os.environ.get("GITHUB_REF_NAME", "")
+          input_tag = os.environ.get("INPUT_VERSION_TAG", "").strip()
+
+          if event_name == "push" and ref_type == "tag" and ref_name:
+              target_tag = ref_name if ref_name.lower().startswith("v") else f"v{ref_name}"
+              parsed = parse_semver(target_tag) or (1, 6, 11)
+          elif event_name == "workflow_dispatch" and input_tag and input_tag.lower() != "auto":
+              target_tag = input_tag if input_tag.lower().startswith("v") else f"v{input_tag}"
+              parsed = parse_semver(target_tag) or (1, 6, 11)
+          else:
+              highest = max(candidates) if candidates else (1, 6, 11)
+              base_tag = f"{base_tuple[0]}.{base_tuple[1]}.{base_tuple[2]}" if base_tuple else ""
+              if base_tuple and base_tuple >= highest and base_tag not in known_tags:
+                  parsed = base_tuple
+              else:
+                  parsed = (highest[0], highest[1], highest[2] + 1)
+                  while f"{parsed[0]}.{parsed[1]}.{parsed[2]}" in known_tags:
+                      parsed = (parsed[0], parsed[1], parsed[2] + 1)
+              target_tag = f"v{parsed[0]}.{parsed[1]}.{parsed[2]}"
+
+          clean_ver = target_tag.lstrip("vV")
+          computed_code = parsed[0] * 1_000_000 + parsed[1] * 1_000 + parsed[2] * 10
+          vcode = max(base_code, computed_code) if parsed == base_tuple else max(base_code + 1, computed_code)
+
+          new_gradle = re.sub(
+              r'versionName\s*=\s*"[^"]*"',
+              f'versionName = "{clean_ver}"',
+              gradle_text,
+              count=1
+          )
+          new_gradle = re.sub(
+              r'versionCode\s*=\s*\d+',
+              f'versionCode = {vcode}',
+              new_gradle,
+              count=1
+          )
+          with open(gradle_path, "w", encoding="utf-8") as f:
+              f.write(new_gradle)
+
+          commit_msg = ""
+          try:
+              commit_msg = subprocess.check_output(["git", "log", "-1", "--pretty=%s"], text=True).strip()
+          except Exception:
+              pass
+
+          sign_sha1 = os.environ.get("SIGN_SHA1", "")
+          sign_sha = os.environ.get("SIGN_SHA256", "")
+          match_status = os.environ.get("SHA1_MATCH_STATUS", "unknown")
+
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_f:
+              env_f.write(f"RELEASE_TAG={target_tag}\n")
+              env_f.write(f"CLEAN_VERSION={clean_ver}\n")
+              env_f.write(f"VERSION_CODE={vcode}\n")
+              env_f.write(f"APP_ID={app_id}\n")
+              env_f.write(f"APK_NAME=ASU-{target_tag}.apk\n")
+              env_f.write(f"SIGN_SHA1={sign_sha1}\n")
+              env_f.write(f"SHA1_MATCH_STATUS={match_status}\n")
+
+          notes_lines = [
+              f"Rilis otomatis A.S.U {target_tag} (versionCode {vcode})."
+          ]
+          if commit_msg:
+              notes_lines.append(f"Perubahan terbaru: {commit_msg}")
+          if sign_sha1:
+              notes_lines.append(f"Signing SHA-1: {sign_sha1} ({match_status})")
+          if sign_sha:
+              notes_lines.append(f"Signing SHA-256: {sign_sha[:23]}...")
+          if not os.path.exists("app/google-services.json"):
+              notes_lines.append("Perhatian Firebase: Secret GOOGLE_SERVICES_JSON belum diatur di GitHub Actions.")
+          with open("/tmp/release_notes.txt", "w", encoding="utf-8") as nf:
+              nf.write("\n".join(notes_lines))
+
+          print(f"Resolved build -> appId={app_id}, tag={target_tag}, versionName={clean_ver}, versionCode={vcode}")
+          PY
+
+      - name: Build Debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f debug.keystore || { echo "::error::debug.keystore tidak ditemukan"; exit 1; }
+          if [ ! -f .env.example ] && [ ! -f .env ]; then
+            touch .env.example
+          fi
+          chmod +x gradlew
+          GRADLE_ARGS=(
+            ":app:assembleDebug"
+            "--no-daemon"
+            "--no-configuration-cache"
+            "--max-workers=2"
+            "--console=plain"
+            "--stacktrace"
+            "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"
+          )
+          set +e
+          ./gradlew "${GRADLE_ARGS[@]}" 2>&1 | tee /tmp/gradle-build.log
+          RC=${PIPESTATUS[0]}
+          set -e
+          if [ "$RC" -ne 0 ]; then
+            echo "### Build Debug APK Gagal (Exit Code $RC)" >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            grep -E '(^FAILURE:|^\* What went wrong:|^> Task .* FAILED|^e: |Execution failed|Caused by:)' -A 3 /tmp/gradle-build.log | head -n 60 >> "$GITHUB_STEP_SUMMARY" || tail -n 50 /tmp/gradle-build.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            SUMMARY_ERR=$(grep -A 8 '\* What went wrong:' /tmp/gradle-build.log | tr '\n' ' ' | head -c 450 || true)
+            if [ -z "$SUMMARY_ERR" ]; then
+              SUMMARY_ERR=$(tail -n 12 /tmp/gradle-build.log | tr '\n' ' ' | head -c 450 || true)
+            fi
+            if [ -n "$SUMMARY_ERR" ]; then
+              echo "::error::${SUMMARY_ERR}"
+            fi
+            exit "$RC"
+          fi
+
+      - name: Prepare & verify APK output
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist-apk
+          APK_SRC=$(find app/build/outputs/apk/debug -maxdepth 2 -type f -name "*.apk" | head -n 1 || true)
+          if [ -z "$APK_SRC" ] || [ ! -f "$APK_SRC" ]; then
+            echo "::error::File APK hasil build tidak ditemukan di app/build/outputs/apk/debug"
+            exit 1
+          fi
+          cp "$APK_SRC" "dist-apk/${{ env.APK_NAME }}"
+          cp "$APK_SRC" "${{ env.APK_NAME }}"
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -n "$SDK_ROOT" ] && [ -d "$SDK_ROOT/build-tools" ]; then
+            BUILD_TOOLS_DIR=$(ls -d "$SDK_ROOT/build-tools/"* 2>/dev/null | sort -V | tail -n 1 || true)
+            if [ -n "$BUILD_TOOLS_DIR" ]; then
+              if [ -x "$BUILD_TOOLS_DIR/zipalign" ]; then
+                "$BUILD_TOOLS_DIR/zipalign" -c -v 4 "${{ env.APK_NAME }}" > /dev/null
+              fi
+              if [ -x "$BUILD_TOOLS_DIR/apksigner" ]; then
+                "$BUILD_TOOLS_DIR/apksigner" verify --min-sdk-version 24 --verbose --print-certs "${{ env.APK_NAME }}"
+              fi
+              if [ -x "$BUILD_TOOLS_DIR/aapt2" ]; then
+                "$BUILD_TOOLS_DIR/aapt2" dump badging "${{ env.APK_NAME }}" | head -n 5
+              fi
+            fi
+          fi
+
+          APK_SIZE=$(stat -c%s "dist-apk/${{ env.APK_NAME }}" 2>/dev/null || wc -c < "dist-apk/${{ env.APK_NAME }}")
+          {
+            echo "### APK Berhasil Dibangun"
+            echo "- **File:** \`${{ env.APK_NAME }}\`"
+            echo "- **App ID:** \`${{ env.APP_ID }}\`"
+            echo "- **Versi:** \`${{ env.CLEAN_VERSION }}\` (versionCode \`${{ env.VERSION_CODE }}\`)"
+            echo "- **Ukuran:** \`${APK_SIZE}\` bytes"
+            echo "- **Signing SHA-1:** \`${{ env.SIGN_SHA1 }}\` (${{ env.SHA1_MATCH_STATUS }})"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.APK_NAME }}
+          path: dist-apk/${{ env.APK_NAME }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: >-
+          github.event_name == 'workflow_dispatch' ||
+          startsWith(github.ref, 'refs/tags/v') ||
+          github.ref == 'refs/heads/main' ||
+          github.ref == 'refs/heads/master' ||
+          github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          if gh release view "${{ env.RELEASE_TAG }}" > /dev/null 2>&1; then
+            gh release upload "${{ env.RELEASE_TAG }}" "${{ env.APK_NAME }}" --clobber
+            RC=$?
+          else
+            gh release create "${{ env.RELEASE_TAG }}" "${{ env.APK_NAME }}" \
+              --title "A.S.U ${{ env.RELEASE_TAG }}" \
+              --notes-file /tmp/release_notes.txt
+            RC=$?
+          fi
+          if [ $RC -ne 0 ]; then
+            echo "::warning::APK sudah selesai dibuat dan tersedia di bagian Artifacts di bawah, namun publikasi ke GitHub Releases gagal (periksa Settings -> Actions -> General -> Workflow permissions -> Read and write permissions)."
+          fi
