@@ -173,7 +173,10 @@ class LiveFaceNavigationTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("live_face_root").assertIsDisplayed()
+        composeRule.onNodeWithTag("live_robot_cat_avatar").assertIsDisplayed()
         composeRule.onNodeWithTag("live_cyber_eyes_canvas").assertIsDisplayed()
+        composeRule.onNodeWithTag("left_app_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("right_app_panel").assertIsDisplayed()
         composeRule.onNodeWithTag("btn_live_voice").assertIsDisplayed()
         composeRule.onNodeWithTag("btn_live_camera").assertIsDisplayed()
         composeRule.onNodeWithTag("btn_live_mic").assertIsDisplayed()
@@ -183,6 +186,21 @@ class LiveFaceNavigationTest {
         composeRule.onNodeWithTag("cockpit_bt_notif_card").assertIsDisplayed()
         composeRule.onNodeWithTag("cockpit_car_actions_card").assertIsDisplayed()
         composeRule.onNodeWithTag("btn_live_record_skill").assertIsDisplayed()
+
+        // Hide and restore Left & Right App Access panels
+        composeRule.onNodeWithTag("btn_toggle_left_panel").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("left_app_panel").assertDoesNotExist()
+        composeRule.onNodeWithTag("btn_toggle_left_panel").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("left_app_panel").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("btn_toggle_right_panel").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("right_app_panel").assertDoesNotExist()
+        composeRule.onNodeWithTag("btn_toggle_right_panel").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("right_app_panel").assertIsDisplayed()
 
         // Enable Live camera -> bottom mini aiming window and controls appear
         viewModel.setLiveCameraEnabled(true)

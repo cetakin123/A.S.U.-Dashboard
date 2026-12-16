@@ -15,79 +15,53 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BluetoothConnected
 import androidx.compose.material.icons.filled.BluetoothDisabled
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.RemoveRedEye
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
@@ -95,7 +69,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -116,8 +89,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -125,12 +96,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -142,15 +110,18 @@ import com.example.core.OrbMood
 import com.example.core.resolveLiveTransportMode
 import com.example.data.SettingsRepository
 import com.example.device.AppLauncherHelper
-import com.example.device.BluetoothPhoneStatus
-import com.example.device.DetectedNotification
 import com.example.device.InstalledAppInfo
 import com.example.device.TimeLocationReferenceHelper
 import com.example.ui.AndeeViewModel
+import com.example.ui.components.AllAppsDrawerOverlay
+import com.example.ui.components.BtQuickReplyOverlay
 import com.example.ui.components.GazeTarget
+import com.example.ui.components.LeftAppAccessPanel
+import com.example.ui.components.LiveBottomMiniAimWindow
 import com.example.ui.components.LiveCameraPreviewBox
-import com.example.ui.components.LiveCyberEyesCanvas
 import com.example.ui.components.LiveEyePaletteMode
+import com.example.ui.components.RightAppAccessPanel
+import com.example.ui.components.RobotCatAvatarView
 import com.example.ui.components.normalizeTouchToGaze
 import kotlinx.coroutines.delay
 import kotlin.math.hypot
@@ -181,6 +152,8 @@ fun LiveFaceScreen(
     val effectiveLowRamMode by viewModel.effectiveLowRamMode.collectAsStateWithLifecycle()
 
     var showHud by rememberSaveable { mutableStateOf(true) }
+    var showLeftPanel by rememberSaveable { mutableStateOf(true) }
+    var showRightPanel by rememberSaveable { mutableStateOf(true) }
     var showVoiceMenu by remember { mutableStateOf(false) }
     var showTextComposer by rememberSaveable { mutableStateOf(false) }
     var composerText by rememberSaveable { mutableStateOf("") }
@@ -224,6 +197,8 @@ fun LiveFaceScreen(
     val dockApps = remember(installedApps, pinnedPackageList) {
         resolveDockShortcutApps(installedApps = installedApps, pinnedPackages = pinnedPackageList)
     }
+    val leftSideApps = remember(dockApps) { dockApps.take(2) }
+    val rightSideApps = remember(dockApps) { dockApps.drop(2).take(2) }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -347,7 +322,7 @@ fun LiveFaceScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color(0xFF05020D))
             .testTag("live_face_root")
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -392,7 +367,7 @@ fun LiveFaceScreen(
                 }
             }
     ) {
-        // 1. Fullscreen Visor Eyes (default) OR Expanded Live Camera
+        // 1. Centered 3D Robot Cat Avatar (or Expanded Live Camera)
         if (liveState.isCameraEnabled && isCameraExpandedFull) {
             LiveCameraPreviewBox(
                 useFrontCamera = liveState.useFrontCamera,
@@ -406,7 +381,7 @@ fun LiveFaceScreen(
                     .testTag("live_camera_fullscreen")
             )
         } else {
-            LiveCyberEyesCanvas(
+            RobotCatAvatarView(
                 character = settings.character,
                 mood = effectiveMood,
                 isListening = isLiveListening,
@@ -415,13 +390,11 @@ fun LiveFaceScreen(
                 manualGazeTarget = manualGazeTarget,
                 paletteMode = paletteMode,
                 autoGazeEnabled = autoGazeEnabled,
-                isDemoSpeaking = false,
                 blinkTriggerNonce = blinkTriggerNonce,
                 isLowRamMode = effectiveLowRamMode,
-                isAnimationsPaused = showAllAppsDrawer || showBtReplySheet,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("live_cyber_eyes_canvas")
+                isPaused = showAllAppsDrawer || showBtReplySheet,
+                onAvatarTap = { blinkTriggerNonce++ },
+                modifier = Modifier.fillMaxSize()
             )
         }
 
@@ -469,12 +442,12 @@ fun LiveFaceScreen(
                 Icon(
                     imageVector = Icons.Filled.MoreVert,
                     contentDescription = stringResource(R.string.live_face_toggle_hud_desc),
-                    tint = Color.White.copy(alpha = 0.34f)
+                    tint = Color.White.copy(alpha = 0.38f)
                 )
             }
         }
 
-        // 3. Fullscreen Head Unit Launcher HUD + Cockpit Widgets + App Dock
+        // 3. Clean Head Unit HUD: Slim Top Pill + Hideable Left/Right App Panels + Minimal Voice Bar
         AnimatedVisibility(
             visible = showHud,
             enter = fadeIn(),
@@ -486,13 +459,12 @@ fun LiveFaceScreen(
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .imePadding()
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 val availableWidth = maxWidth
-                val availableHeight = maxHeight
-                val isWideCockpit = availableWidth >= 640.dp && availableHeight >= 320.dp
+                val isCompactRail = availableWidth < 600.dp
 
-                // Top Status Bar
+                // Clean Minimal Top Bar
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -500,131 +472,102 @@ fun LiveFaceScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Agent + Transport + Phase badge
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = Color(0xCC0B0E17),
-                            modifier = Modifier.border(
+                    // Single compact identity + transport + clock + BT status pill
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color(0xBA090B14),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .border(
                                 width = 1.dp,
-                                color = Color.White.copy(alpha = 0.14f),
+                                color = if (bluetoothPhoneStatus.isPhoneConnected) {
+                                    Color(0xFF38BDF8).copy(alpha = 0.35f)
+                                } else {
+                                    Color.White.copy(alpha = 0.12f)
+                                },
                                 shape = RoundedCornerShape(999.dp)
                             )
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable { viewModel.refreshBluetoothPhoneStatus() }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp)
-                            ) {
-                                val dotColor = when {
-                                    liveState.connectionState == GeminiLiveConnectionState.ERROR -> Color(0xFFEF4444)
-                                    isLiveListening -> Color(0xFFFB7185)
-                                    isLiveSpeaking -> Color(0xFFA855F7)
-                                    isLiveBusyThinking -> Color(0xFFFBBF24)
-                                    effectiveTransport == LiveTransportMode.OFFLINE_AUTONOMOUS -> Color(0xFF38BDF8)
-                                    isSessionActive -> Color(0xFF00E5FF)
-                                    else -> Color(0xFF64748B)
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .size(9.dp)
-                                        .clip(CircleShape)
-                                        .background(dotColor)
-                                )
-                                val agentTitle = settings.agentCallName.ifBlank { "A.S.U" }
-                                val transportLabel = when (effectiveTransport) {
-                                    LiveTransportMode.GEMINI_CLOUD -> "Gemini Live"
-                                    LiveTransportMode.CUSTOM_WEBSOCKET -> "Custom WS"
-                                    LiveTransportMode.CUSTOM_HTTP_VOICE -> "Local/HTTP LLM"
-                                    LiveTransportMode.OFFLINE_AUTONOMOUS -> "Offline Otonom"
-                                }
-                                val camTag = if (liveState.isCameraEnabled) " • Cam" else ""
-                                val phaseLabel = when {
-                                    settings.sleepModeEnabled -> "Tidur"
-                                    liveState.connectionState == GeminiLiveConnectionState.CONNECTING -> "Menghubungkan..."
-                                    liveState.connectionState == GeminiLiveConnectionState.THINKING_TOOL ->
-                                        liveState.activeToolLabel ?: "Memproses aksi"
-                                    liveState.connectionState == GeminiLiveConnectionState.LIVE_SPEAKING -> "Berbicara"
-                                    liveState.connectionState == GeminiLiveConnectionState.LIVE_LISTENING && liveState.isMuted ->
-                                        "Mic Bisukan"
-                                    liveState.connectionState == GeminiLiveConnectionState.LIVE_LISTENING -> "Mendengarkan"
-                                    liveState.connectionState == GeminiLiveConnectionState.ERROR -> "Perlu Izin / Ulang"
-                                    else -> "Siap"
-                                }
-                                Text(
-                                    text = "$agentTitle • $transportLabel$camTag • $phaseLabel",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = Color.White.copy(alpha = 0.92f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            val dotColor = when {
+                                liveState.connectionState == GeminiLiveConnectionState.ERROR -> Color(0xFFEF4444)
+                                isLiveListening -> Color(0xFFFB7185)
+                                isLiveSpeaking -> Color(0xFFA855F7)
+                                isLiveBusyThinking -> Color(0xFFFBBF24)
+                                effectiveTransport == LiveTransportMode.OFFLINE_AUTONOMOUS -> Color(0xFF38BDF8)
+                                isSessionActive -> Color(0xFF00E5FF)
+                                else -> Color(0xFF64748B)
                             }
-                        }
-
-                        // Time + BT status pill
-                        if (availableWidth >= 520.dp) {
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = Color(0xCC0B0E17),
+                            Box(
                                 modifier = Modifier
-                                    .border(
-                                        1.dp,
-                                        if (bluetoothPhoneStatus.isPhoneConnected) Color(0xFF38BDF8).copy(alpha = 0.45f)
-                                        else Color.White.copy(alpha = 0.12f),
-                                        RoundedCornerShape(999.dp)
-                                    )
-                                    .clickable { viewModel.refreshBluetoothPhoneStatus() }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = currentTimeRef.formattedTime,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                    Icon(
-                                        imageVector = if (bluetoothPhoneStatus.isPhoneConnected) {
-                                            Icons.Filled.BluetoothConnected
-                                        } else {
-                                            Icons.Filled.BluetoothDisabled
-                                        },
-                                        contentDescription = "Status Bluetooth HP",
-                                        tint = if (bluetoothPhoneStatus.isPhoneConnected) {
-                                            Color(0xFF38BDF8)
-                                        } else {
-                                            Color.White.copy(alpha = 0.45f)
-                                        },
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Text(
-                                        text = bluetoothPhoneStatus.connectedPhoneName ?: "BT Siaga",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White.copy(alpha = 0.85f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(dotColor)
+                            )
+                            val agentTitle = settings.agentCallName.ifBlank { "A.S.U" }
+                            val transportShort = when (effectiveTransport) {
+                                LiveTransportMode.GEMINI_CLOUD -> "Live"
+                                LiveTransportMode.CUSTOM_WEBSOCKET -> "WS"
+                                LiveTransportMode.CUSTOM_HTTP_VOICE -> "Local LLM"
+                                LiveTransportMode.OFFLINE_AUTONOMOUS -> "Offline"
                             }
+                            val phaseLabel = when {
+                                settings.sleepModeEnabled -> "Tidur"
+                                liveState.connectionState == GeminiLiveConnectionState.CONNECTING -> "Menghubungkan"
+                                liveState.connectionState == GeminiLiveConnectionState.THINKING_TOOL ->
+                                    liveState.activeToolLabel ?: "Memproses"
+                                liveState.connectionState == GeminiLiveConnectionState.LIVE_SPEAKING -> "Berbicara"
+                                liveState.connectionState == GeminiLiveConnectionState.LIVE_LISTENING && liveState.isMuted ->
+                                    "Mic Bisukan"
+                                liveState.connectionState == GeminiLiveConnectionState.LIVE_LISTENING -> "Mendengar"
+                                liveState.connectionState == GeminiLiveConnectionState.ERROR -> "Ulangi"
+                                else -> "Siap"
+                            }
+                            Text(
+                                text = "$agentTitle • $transportShort • $phaseLabel",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White.copy(alpha = 0.92f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "• ${currentTimeRef.formattedTime}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White.copy(alpha = 0.85f)
+                            )
+                            Icon(
+                                imageVector = if (bluetoothPhoneStatus.isPhoneConnected) {
+                                    Icons.Filled.BluetoothConnected
+                                } else {
+                                    Icons.Filled.BluetoothDisabled
+                                },
+                                contentDescription = "Status Bluetooth HP",
+                                tint = if (bluetoothPhoneStatus.isPhoneConnected) {
+                                    Color(0xFF38BDF8)
+                                } else {
+                                    Color.White.copy(alpha = 0.45f)
+                                },
+                                modifier = Modifier.size(15.dp)
+                            )
                         }
                     }
 
-                    // Top-right HUD controls
+                    // Clean Minimal Top-Right Controls
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        // Native Voice Picker
                         Box {
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
-                                color = Color(0xCC0B0E17),
+                                color = Color(0xBA090B14),
                                 modifier = Modifier
                                     .height(48.dp)
                                     .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
@@ -677,55 +620,37 @@ fun LiveFaceScreen(
                             }
                         }
 
-                        // Palette toggle
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = Color(0xCC0B0E17),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
-                                .clip(RoundedCornerShape(999.dp))
-                                .clickable {
-                                    paletteMode = if (paletteMode == LiveEyePaletteMode.SIGNATURE_VISOR) {
-                                        LiveEyePaletteMode.CHARACTER_THEME
-                                    } else {
-                                        LiveEyePaletteMode.SIGNATURE_VISOR
-                                    }
+                        IconButton(
+                            onClick = {
+                                paletteMode = if (paletteMode == LiveEyePaletteMode.SIGNATURE_VISOR) {
+                                    LiveEyePaletteMode.CHARACTER_THEME
+                                } else {
+                                    LiveEyePaletteMode.SIGNATURE_VISOR
                                 }
+                            },
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = Color(0xBA090B14),
+                                contentColor = if (paletteMode == LiveEyePaletteMode.SIGNATURE_VISOR) {
+                                    Color(0xFFA855F7)
+                                } else {
+                                    Color(0xFF00E5FF)
+                                }
+                            ),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
                                 .testTag("btn_live_palette")
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Palette,
-                                    contentDescription = stringResource(R.string.live_face_palette_desc),
-                                    tint = if (paletteMode == LiveEyePaletteMode.SIGNATURE_VISOR) {
-                                        Color(0xFF00E5FF)
-                                    } else {
-                                        settings.character.primaryColor
-                                    },
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = if (paletteMode == LiveEyePaletteMode.SIGNATURE_VISOR) {
-                                        stringResource(R.string.live_face_palette_visor)
-                                    } else {
-                                        stringResource(R.string.live_face_palette_character)
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.9f)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Filled.Palette,
+                                contentDescription = stringResource(R.string.live_face_palette_desc)
+                            )
                         }
 
-                        // Auto-gaze toggle
                         IconButton(
                             onClick = { autoGazeEnabled = !autoGazeEnabled },
                             colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = Color(0xCC0B0E17),
+                                containerColor = Color(0xBA090B14),
                                 contentColor = if (autoGazeEnabled) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.55f)
                             ),
                             modifier = Modifier
@@ -739,7 +664,6 @@ fun LiveFaceScreen(
                             )
                         }
 
-                        // Hide HUD
                         IconButton(
                             onClick = {
                                 showHud = false
@@ -747,7 +671,7 @@ fun LiveFaceScreen(
                                 showTextComposer = false
                             },
                             colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = Color(0xCC0B0E17),
+                                containerColor = Color(0xBA090B14),
                                 contentColor = Color.White.copy(alpha = 0.88f)
                             ),
                             modifier = Modifier
@@ -761,14 +685,13 @@ fun LiveFaceScreen(
                             )
                         }
 
-                        // Open Dashboard & Settings
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = Color(0xCC0B0E17),
+                            color = Color(0xBA090B14),
                             modifier = Modifier
                                 .height(48.dp)
                                 .minimumInteractiveComponentSize()
-                                .border(1.dp, Color(0xFF00E5FF).copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                                .border(1.dp, Color(0xFF00E5FF).copy(alpha = 0.38f), RoundedCornerShape(999.dp))
                                 .clip(RoundedCornerShape(999.dp))
                                 .clickable(onClick = onOpenDashboard)
                                 .testTag("btn_open_dashboard")
@@ -796,12 +719,12 @@ fun LiveFaceScreen(
                             IconButton(
                                 onClick = onExit,
                                 colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = Color(0xCC0B0E17),
+                                    containerColor = Color(0xBA090B14),
                                     contentColor = Color.White
                                 ),
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                                    .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
                                     .testTag("btn_exit_live_face")
                             ) {
                                 Icon(
@@ -813,22 +736,15 @@ fun LiveFaceScreen(
                     }
                 }
 
-                // Side Cockpit Widgets on Wide Head Units (keeps center eyes unobstructed!)
-                if (isWideCockpit && !isCameraExpandedFull) {
-                    BtPhoneNotificationCockpitCard(
+                // Hideable Left & Right Side Panels for Quick App Access (leaving center avatar unobstructed!)
+                if (!isCameraExpandedFull) {
+                    LeftAppAccessPanel(
+                        visible = showLeftPanel,
+                        isCompactRail = isCompactRail,
+                        leftApps = leftSideApps,
                         btStatus = bluetoothPhoneStatus,
                         notification = latestBtOrSystemNotif,
-                        onReadAloud = { viewModel.readLatestBtNotificationAloud() },
-                        onOpenReply = { showBtReplySheet = true },
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .padding(bottom = 52.dp)
-                            .width(208.dp)
-                    )
-
-                    CarQuickActionsCockpitCard(
-                        isRecordingSkill = learningState.isRecording,
-                        recordedStepsCount = learningState.steps.size,
+                        onToggleVisible = { showLeftPanel = !showLeftPanel },
                         onOpenMaps = {
                             val res = viewModel.launchTargetApp("maps")
                             if (!res.launched) {
@@ -844,6 +760,22 @@ fun LiveFaceScreen(
                                 viewModel.launchTargetApp("youtube")
                             }
                         },
+                        onLaunchApp = { app -> viewModel.launchTargetApp(app.packageName) },
+                        onReadAloud = { viewModel.readLatestBtNotificationAloud() },
+                        onOpenReply = { showBtReplySheet = true },
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(top = 56.dp, bottom = 72.dp)
+                    )
+
+                    RightAppAccessPanel(
+                        visible = showRightPanel,
+                        isCompactRail = isCompactRail,
+                        rightApps = rightSideApps,
+                        isRecordingSkill = learningState.isRecording,
+                        recordedStepsCount = learningState.steps.size,
+                        onToggleVisible = { showRightPanel = !showRightPanel },
+                        onLaunchApp = { app -> viewModel.launchTargetApp(app.packageName) },
                         onOpenDialer = {
                             val dialIntent = Intent(Intent.ACTION_DIAL).apply {
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -857,14 +789,17 @@ fun LiveFaceScreen(
                                 viewModel.startSkillLearningFromCockpit(onPermissionMissing = onOpenDashboard)
                             }
                         },
+                        onOpenAllApps = {
+                            viewModel.refreshInstalledApps()
+                            showAllAppsDrawer = true
+                        },
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
-                            .padding(bottom = 52.dp)
-                            .width(196.dp)
+                            .padding(top = 56.dp, bottom = 72.dp)
                     )
                 }
 
-                // Bottom Area: Caption + Optional Composer + Car App & Voice Dock
+                // Minimal Bottom Voice & Caption Dock
                 @Composable
                 fun BottomDockSection(dockModifier: Modifier, dockHorizontalAlignment: Alignment.Horizontal) {
                     Column(
@@ -874,7 +809,7 @@ fun LiveFaceScreen(
                     ) {
                         val captionText = when {
                             learningState.isRecording ->
-                                "Merekam Skill (${learningState.steps.size} langkah) — lakukan aksi di app lalu ketuk Simpan"
+                                "Merekam Skill (${learningState.steps.size} langkah) — ketuk Simpan jika selesai"
                             !cameraErrorBanner.isNullOrBlank() -> cameraErrorBanner.orEmpty()
                             !liveState.errorMessage.isNullOrBlank() -> liveState.errorMessage.orEmpty()
                             liveState.assistantTranscript.isNotBlank() && isLiveSpeaking ->
@@ -895,28 +830,28 @@ fun LiveFaceScreen(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xBA0B0E17),
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color(0xAD090B14),
                             modifier = Modifier
-                                .widthIn(max = 680.dp)
-                                .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(16.dp))
+                                .widthIn(max = 580.dp)
+                                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(999.dp))
                         ) {
                             Text(
                                 text = captionText,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = captionColor,
-                                maxLines = 2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                             )
                         }
 
                         AnimatedVisibility(visible = showTextComposer) {
                             Surface(
                                 shape = RoundedCornerShape(24.dp),
-                                color = Color(0xE60B0E17),
+                                color = Color(0xE6090B14),
                                 modifier = Modifier
-                                    .widthIn(max = 620.dp)
+                                    .widthIn(max = 560.dp)
                                     .fillMaxWidth()
                                     .border(1.dp, Color(0xFF00E5FF).copy(alpha = 0.35f), RoundedCornerShape(24.dp))
                             ) {
@@ -988,187 +923,143 @@ fun LiveFaceScreen(
                             }
                         }
 
-                        // Head Unit Launcher Dock Row
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        // Clean Voice Control Pill
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color(0xBA090B14),
+                            modifier = Modifier.border(
+                                1.dp,
+                                Color.White.copy(alpha = 0.12f),
+                                RoundedCornerShape(999.dp)
+                            )
                         ) {
-                            // Pinned / Quick Car Apps (hidden gracefully on super-narrow test viewports if desired, or shown cleanly)
-                            dockApps.forEachIndexed { idx, appInfo ->
-                                DockAppShortcutButton(
-                                    app = appInfo,
-                                    onClick = { viewModel.launchTargetApp(appInfo.packageName) },
-                                    modifier = Modifier.testTag("btn_dock_app_$idx")
-                                )
-                            }
-
-                            IconButton(
-                                onClick = { showTextComposer = !showTextComposer },
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = Color(0xCC0B0E17),
-                                    contentColor = if (showTextComposer) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.85f)
-                                ),
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-                                    .testTag("btn_live_keyboard")
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Keyboard,
-                                    contentDescription = "Ketik pesan ke A.S.U Live"
-                                )
-                            }
-
-                            IconButton(
-                                onClick = { toggleLiveCameraWithPermission() },
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = if (liveState.isCameraEnabled) {
-                                        Color(0xCC06283D)
-                                    } else {
-                                        Color(0xCC0B0E17)
-                                    },
-                                    contentColor = if (liveState.isCameraEnabled) {
-                                        Color(0xFF00E5FF)
-                                    } else {
-                                        Color.White.copy(alpha = 0.85f)
-                                    }
-                                ),
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .border(
-                                        width = 1.dp,
-                                        color = if (liveState.isCameraEnabled) {
-                                            Color(0xFF00E5FF).copy(alpha = 0.7f)
-                                        } else {
-                                            Color.White.copy(alpha = 0.14f)
-                                        },
-                                        shape = CircleShape
-                                    )
-                                    .testTag("btn_live_camera")
-                            ) {
-                                Icon(
-                                    imageVector = if (liveState.isCameraEnabled) {
-                                        Icons.Filled.Videocam
-                                    } else {
-                                        Icons.Filled.VideocamOff
-                                    },
-                                    contentDescription = if (liveState.isCameraEnabled) {
-                                        stringResource(R.string.live_face_camera_on_desc)
-                                    } else {
-                                        stringResource(R.string.live_face_camera_off_desc)
-                                    }
-                                )
-                            }
-
-                            val micBrush = if (isSessionActive) {
-                                Brush.horizontalGradient(listOf(Color(0xFFFB7185), Color(0xFFE11D48)))
-                            } else {
-                                Brush.horizontalGradient(listOf(Color(0xFFA855F7), Color(0xFF00E5FF)))
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = Color.Transparent,
-                                modifier = Modifier
-                                    .height(52.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(micBrush)
-                                    .clickable {
-                                        when {
-                                            settings.sleepModeEnabled -> {
-                                                viewModel.setSleepModeEnabled(false)
-                                                viewModel.startGeminiLiveSession(onRequestMicPermission)
-                                            }
-                                            isSessionActive -> viewModel.stopGeminiLiveSession()
-                                            else -> viewModel.startGeminiLiveSession(onRequestMicPermission)
-                                        }
-                                    }
-                                    .testTag("btn_live_mic")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 18.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                IconButton(
+                                    onClick = { showTextComposer = !showTextComposer },
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = Color.Transparent,
+                                        contentColor = if (showTextComposer) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.85f)
+                                    ),
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("btn_live_keyboard")
                                 ) {
                                     Icon(
-                                        imageVector = when {
-                                            liveState.connectionState == GeminiLiveConnectionState.CONNECTING -> Icons.Filled.GraphicEq
-                                            isSessionActive -> Icons.Filled.Stop
-                                            else -> Icons.Filled.Mic
-                                        },
-                                        contentDescription = stringResource(R.string.live_face_primary_action_desc),
-                                        tint = Color.Black,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Text(
-                                        text = when {
-                                            settings.sleepModeEnabled -> "Bangunkan"
-                                            liveState.connectionState == GeminiLiveConnectionState.CONNECTING -> "Menghubungkan..."
-                                            isSessionActive -> "Hentikan Live"
-                                            else -> "Mulai Live"
-                                        },
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.Black
+                                        imageVector = Icons.Filled.Keyboard,
+                                        contentDescription = "Ketik pesan ke A.S.U Live"
                                     )
                                 }
-                            }
 
-                            IconButton(
-                                onClick = { viewModel.toggleGeminiLiveMute() },
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = if (liveState.isMuted) {
-                                        Color(0xFF7F1D1D).copy(alpha = 0.85f)
-                                    } else {
-                                        Color(0xCC0B0E17)
-                                    },
-                                    contentColor = if (liveState.isMuted) Color(0xFFFCA5A5) else Color(0xFF00E5FF)
-                                ),
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-                                    .testTag("btn_live_mute")
-                            ) {
-                                Icon(
-                                    imageVector = if (liveState.isMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
-                                    contentDescription = if (liveState.isMuted) {
-                                        stringResource(R.string.live_face_unmute_desc)
-                                    } else {
-                                        stringResource(R.string.live_face_mute_desc)
-                                    }
-                                )
-                            }
-
-                            // All-Apps Drawer trigger
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = Color(0xCC0B0E17),
-                                modifier = Modifier
-                                    .height(52.dp)
-                                    .minimumInteractiveComponentSize()
-                                    .border(1.dp, Color(0xFFA855F7).copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable {
-                                        viewModel.refreshInstalledApps()
-                                        showAllAppsDrawer = true
-                                    }
-                                    .testTag("btn_open_all_apps")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                IconButton(
+                                    onClick = { toggleLiveCameraWithPermission() },
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = if (liveState.isCameraEnabled) {
+                                            Color(0x9906283D)
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                        contentColor = if (liveState.isCameraEnabled) {
+                                            Color(0xFF00E5FF)
+                                        } else {
+                                            Color.White.copy(alpha = 0.85f)
+                                        }
+                                    ),
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("btn_live_camera")
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.Apps,
-                                        contentDescription = "Buka Semua Aplikasi",
-                                        tint = Color(0xFFA855F7),
-                                        modifier = Modifier.size(20.dp)
+                                        imageVector = if (liveState.isCameraEnabled) {
+                                            Icons.Filled.Videocam
+                                        } else {
+                                            Icons.Filled.VideocamOff
+                                        },
+                                        contentDescription = if (liveState.isCameraEnabled) {
+                                            stringResource(R.string.live_face_camera_on_desc)
+                                        } else {
+                                            stringResource(R.string.live_face_camera_off_desc)
+                                        }
                                     )
-                                    Text(
-                                        text = "Aplikasi",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White
+                                }
+
+                                val micBrush = if (isSessionActive) {
+                                    Brush.horizontalGradient(listOf(Color(0xFFFB7185), Color(0xFFE11D48)))
+                                } else {
+                                    Brush.horizontalGradient(listOf(Color(0xFFA855F7), Color(0xFF00E5FF)))
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color.Transparent,
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(micBrush)
+                                        .clickable {
+                                            when {
+                                                settings.sleepModeEnabled -> {
+                                                    viewModel.setSleepModeEnabled(false)
+                                                    viewModel.startGeminiLiveSession(onRequestMicPermission)
+                                                }
+                                                isSessionActive -> viewModel.stopGeminiLiveSession()
+                                                else -> viewModel.startGeminiLiveSession(onRequestMicPermission)
+                                            }
+                                        }
+                                        .testTag("btn_live_mic")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 18.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = when {
+                                                liveState.connectionState == GeminiLiveConnectionState.CONNECTING -> Icons.Filled.GraphicEq
+                                                isSessionActive -> Icons.Filled.Stop
+                                                else -> Icons.Filled.Mic
+                                            },
+                                            contentDescription = stringResource(R.string.live_face_primary_action_desc),
+                                            tint = Color.Black,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                        Text(
+                                            text = when {
+                                                settings.sleepModeEnabled -> "Bangunkan"
+                                                liveState.connectionState == GeminiLiveConnectionState.CONNECTING -> "Menghubungkan"
+                                                isSessionActive -> "Hentikan Live"
+                                                else -> "Mulai Live"
+                                            },
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.Black
+                                        )
+                                    }
+                                }
+
+                                IconButton(
+                                    onClick = { viewModel.toggleGeminiLiveMute() },
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = if (liveState.isMuted) {
+                                            Color(0x997F1D1D)
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                        contentColor = if (liveState.isMuted) Color(0xFFFCA5A5) else Color(0xFF00E5FF)
+                                    ),
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("btn_live_mute")
+                                ) {
+                                    Icon(
+                                        imageVector = if (liveState.isMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
+                                        contentDescription = if (liveState.isMuted) {
+                                            stringResource(R.string.live_face_unmute_desc)
+                                        } else {
+                                            stringResource(R.string.live_face_mute_desc)
+                                        }
                                     )
                                 }
                             }
@@ -1320,579 +1211,6 @@ fun LiveFaceScreen(
     }
 }
 
-@Composable
-private fun BtPhoneNotificationCockpitCard(
-    btStatus: BluetoothPhoneStatus,
-    notification: DetectedNotification?,
-    onReadAloud: () -> Unit,
-    onOpenReply: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = Color(0xCC0B0E17),
-        modifier = modifier
-            .border(
-                1.dp,
-                if (btStatus.isPhoneConnected || notification?.isFromBluetoothPhone == true) {
-                    Color(0xFF38BDF8).copy(alpha = 0.45f)
-                } else {
-                    Color.White.copy(alpha = 0.14f)
-                },
-                RoundedCornerShape(18.dp)
-            )
-            .testTag("cockpit_bt_notif_card")
-    ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.BluetoothConnected,
-                    contentDescription = "Notif HP Bluetooth",
-                    tint = Color(0xFF38BDF8),
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = btStatus.connectedPhoneName ?: "Notif HP Bluetooth",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            val previewTitle = when {
-                !btStatus.activeCallInfo.isNullOrBlank() -> btStatus.activeCallInfo.orEmpty()
-                notification != null -> "${notification.title} (${notification.appName})"
-                else -> "Siaga membaca notif"
-            }
-            val previewBody = when {
-                notification != null -> (notification.geminiSummary ?: notification.text.ifBlank { notification.subText })
-                btStatus.isPhoneConnected -> "Pesan masuk dari HP akan dibacakan otomatis."
-                else -> "Hubungkan HP via Bluetooth atau aktifkan Notification Listener."
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = previewTitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF38BDF8),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = previewBody.ifBlank { "Ketuk Bacakan untuk mendengar pesan terbaru." },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.84f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1E293B),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onReadAloud)
-                        .testTag("btn_bt_read_notif")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.VolumeUp,
-                            contentDescription = "Bacakan notifikasi HP",
-                            tint = Color(0xFF00E5FF),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = "Baca",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1E293B),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onOpenReply)
-                        .testTag("btn_bt_reply_notif")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Reply,
-                            contentDescription = "Balas notifikasi HP",
-                            tint = Color(0xFFA855F7),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = "Balas",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CarQuickActionsCockpitCard(
-    isRecordingSkill: Boolean,
-    recordedStepsCount: Int,
-    onOpenMaps: () -> Unit,
-    onOpenMusic: () -> Unit,
-    onOpenDialer: () -> Unit,
-    onToggleRecordSkill: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = Color(0xCC0B0E17),
-        modifier = modifier
-            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
-            .testTag("cockpit_car_actions_card")
-    ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = "Aksi Mobil",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White.copy(alpha = 0.9f)
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                CockpitActionTile(
-                    icon = Icons.Filled.Navigation,
-                    label = "Maps",
-                    tint = Color(0xFF34D399),
-                    onClick = onOpenMaps,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("btn_live_nav_maps")
-                )
-                CockpitActionTile(
-                    icon = Icons.Filled.MusicNote,
-                    label = "Musik",
-                    tint = Color(0xFF60A5FA),
-                    onClick = onOpenMusic,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("btn_live_music")
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                CockpitActionTile(
-                    icon = Icons.Filled.Call,
-                    label = "Telepon",
-                    tint = Color(0xFFC084FC),
-                    onClick = onOpenDialer,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("btn_live_phone_dialer")
-                )
-                CockpitActionTile(
-                    icon = if (isRecordingSkill) Icons.Filled.Stop else Icons.Filled.FiberManualRecord,
-                    label = if (isRecordingSkill) "Simpan ($recordedStepsCount)" else "Skill",
-                    tint = if (isRecordingSkill) Color(0xFFFB7185) else Color(0xFFFBBF24),
-                    highlighted = isRecordingSkill,
-                    onClick = onToggleRecordSkill,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("btn_live_record_skill")
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CockpitActionTile(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    tint: Color,
-    highlighted: Boolean = false,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (highlighted) Color(0x55EF4444) else Color(0xFF1E293B),
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = tint,
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun DockAppShortcutButton(
-    app: InstalledAppInfo,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val iconBitmap = rememberAppIconBitmap(app.packageName, iconSizeDp = 28.dp)
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0xCC0B0E17),
-        modifier = modifier
-            .size(48.dp)
-            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            if (iconBitmap != null) {
-                Image(
-                    bitmap = iconBitmap,
-                    contentDescription = "Buka ${app.label}",
-                    modifier = Modifier.size(28.dp)
-                )
-            } else {
-                Text(
-                    text = app.label.take(2).uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AllAppsDrawerOverlay(
-    installedApps: List<InstalledAppInfo>,
-    pinnedPackages: List<String>,
-    searchQuery: String,
-    onSearchChange: (String) -> Unit,
-    onLaunchApp: (InstalledAppInfo) -> Unit,
-    onTogglePin: (String) -> Unit,
-    onClose: () -> Unit
-) {
-    val filteredApps = remember(installedApps, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        if (q.isBlank()) installedApps
-        else installedApps.filter {
-            it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q)
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xE605070D))
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding()
-            .padding(16.dp)
-            .testTag("all_apps_drawer")
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = onSearchChange,
-                    placeholder = { Text("Cari aplikasi terpasang...", color = Color.White.copy(alpha = 0.5f)) },
-                    leadingIcon = {
-                        Icon(Icons.Filled.Search, contentDescription = null, tint = Color(0xFF00E5FF))
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E5FF),
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.25f)
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("input_all_apps_search")
-                )
-                IconButton(
-                    onClick = onClose,
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = Color(0xFF1E293B),
-                        contentColor = Color.White
-                    ),
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("btn_close_all_apps")
-                ) {
-                    Icon(Icons.Filled.Close, contentDescription = "Tutup daftar aplikasi")
-                }
-            }
-
-            if (filteredApps.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Tidak ada aplikasi yang cocok.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.7f)
-                    )
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 112.dp),
-                    contentPadding = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                ) {
-                    items(filteredApps, key = { it.packageName }) { app ->
-                        val isPinned = pinnedPackages.contains(app.packageName)
-                        val iconBmp = rememberAppIconBitmap(app.packageName, iconSizeDp = 36.dp)
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFF111827),
-                            modifier = Modifier
-                                .border(
-                                    1.dp,
-                                    if (isPinned) Color(0xFF00E5FF).copy(alpha = 0.45f)
-                                    else Color.White.copy(alpha = 0.1f),
-                                    RoundedCornerShape(16.dp)
-                                )
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable { onLaunchApp(app) }
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(modifier = Modifier.fillMaxWidth()) {
-                                    if (iconBmp != null) {
-                                        Image(
-                                            bitmap = iconBmp,
-                                            contentDescription = app.label,
-                                            modifier = Modifier
-                                                .size(36.dp)
-                                                .align(Alignment.Center)
-                                        )
-                                    } else {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = Color(0xFF1E293B),
-                                            modifier = Modifier
-                                                .size(36.dp)
-                                                .align(Alignment.Center)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Text(
-                                                    text = app.label.take(2).uppercase(),
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = Color.White
-                                                )
-                                            }
-                                        }
-                                    }
-                                    IconButton(
-                                        onClick = { onTogglePin(app.packageName) },
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .size(28.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                                            contentDescription = if (isPinned) "Lepas dari Dock" else "Sematkan ke Dock",
-                                            tint = if (isPinned) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.45f),
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = app.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BtQuickReplyOverlay(
-    targetNotification: DetectedNotification?,
-    replyInput: String,
-    onReplyInputChange: (String) -> Unit,
-    onSendReply: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val quickPresets = listOf(
-        "Lagi menyetir, nanti aku kabari lagi ya.",
-        "Oke siap, terima kasih.",
-        "Sebentar ya, masih di jalan."
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xD905070D))
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding()
-            .padding(20.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            shape = RoundedCornerShape(22.dp),
-            color = Color(0xFF0F172A),
-            modifier = Modifier
-                .widthIn(max = 520.dp)
-                .fillMaxWidth()
-                .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.45f), RoundedCornerShape(22.dp))
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = targetNotification?.let { "Balas ${it.title} (${it.appName})" }
-                            ?: "Balas Notifikasi HP Bluetooth",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Filled.Close, contentDescription = "Tutup", tint = Color.White)
-                    }
-                }
-
-                quickPresets.forEach { preset ->
-                    OutlinedButton(
-                        onClick = { onSendReply(preset) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8))
-                    ) {
-                        Text(preset, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = replyInput,
-                        onValueChange = onReplyInputChange,
-                        placeholder = { Text("Tulis balasan khusus...", color = Color.White.copy(alpha = 0.5f)) },
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFF38BDF8),
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.25f)
-                        ),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = { if (replyInput.isNotBlank()) onSendReply(replyInput) },
-                        enabled = replyInput.isNotBlank(),
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text("Kirim")
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun rememberAppIconBitmap(packageName: String, iconSizeDp: Dp): ImageBitmap? {
-    val context = LocalContext.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val px = with(density) { iconSizeDp.roundToPx().coerceIn(24, 96) }
-    return remember(packageName, px) {
-        runCatching {
-            val drawable = context.packageManager.getApplicationIcon(packageName)
-            drawable.toBitmap(width = px, height = px).asImageBitmap()
-        }.getOrNull()
-    }
-}
-
 internal fun resolveDockShortcutApps(
     installedApps: List<InstalledAppInfo>,
     pinnedPackages: List<String>
@@ -1938,185 +1256,6 @@ internal fun resolveDockShortcutApps(
     }
 
     return selected.take(4)
-}
-
-@Composable
-private fun LiveBottomMiniAimWindow(
-    isCameraExpandedFull: Boolean,
-    useFrontCamera: Boolean,
-    hasCameraFrame: Boolean,
-    showControls: Boolean,
-    character: com.example.core.OrbCharacter,
-    mood: OrbMood,
-    isListening: Boolean,
-    isSpeaking: Boolean,
-    voiceRms: Float,
-    manualGazeTarget: GazeTarget?,
-    paletteMode: LiveEyePaletteMode,
-    autoGazeEnabled: Boolean,
-    blinkTriggerNonce: Int,
-    isLowRamMode: Boolean,
-    onFrameJpeg: (ByteArray) -> Unit,
-    onCameraError: (String) -> Unit,
-    onFlipCamera: () -> Unit,
-    onAnalyzeNow: () -> Unit,
-    onSwapLayout: () -> Unit,
-    modifier: Modifier = Modifier,
-    windowWidth: Dp = 184.dp,
-    previewHeight: Dp = 98.dp
-) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = Color(0xDC080C16),
-        modifier = modifier
-            .width(windowWidth)
-            .border(
-                width = 1.25.dp,
-                color = if (hasCameraFrame) {
-                    Color(0xFF00E5FF).copy(alpha = 0.72f)
-                } else {
-                    Color(0xFFA855F7).copy(alpha = 0.55f)
-                },
-                shape = RoundedCornerShape(18.dp)
-            )
-            .testTag("live_camera_mini_window")
-    ) {
-        Column(
-            modifier = Modifier.padding(6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(previewHeight)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black)
-            ) {
-                if (isCameraExpandedFull) {
-                    LiveCyberEyesCanvas(
-                        character = character,
-                        mood = mood,
-                        isListening = isListening,
-                        isSpeaking = isSpeaking,
-                        voiceRms = voiceRms,
-                        manualGazeTarget = manualGazeTarget,
-                        paletteMode = paletteMode,
-                        autoGazeEnabled = autoGazeEnabled,
-                        isDemoSpeaking = false,
-                        blinkTriggerNonce = blinkTriggerNonce,
-                        isLowRamMode = isLowRamMode,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .testTag("live_cyber_eyes_canvas")
-                    )
-                } else {
-                    LiveCameraPreviewBox(
-                        useFrontCamera = useFrontCamera,
-                        onFrameJpeg = onFrameJpeg,
-                        onCameraError = onCameraError,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clickable(onClick = onSwapLayout)
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color(0xB3050810),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (hasCameraFrame) Color(0xFF22C55E) else Color(0xFFFBBF24)
-                                )
-                        )
-                        Text(
-                            text = if (isCameraExpandedFull) "VISOR MINI" else "KAMERA",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.92f)
-                        )
-                    }
-                }
-            }
-
-            if (showControls) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = onFlipCamera,
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color(0x9912192B),
-                            contentColor = Color.White.copy(alpha = 0.92f)
-                        ),
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("btn_live_camera_flip")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Cameraswitch,
-                            contentDescription = stringResource(R.string.live_face_camera_flip_desc),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onAnalyzeNow,
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color(0x9912192B),
-                            contentColor = Color(0xFF00E5FF)
-                        ),
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("btn_live_camera_analyze")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.AutoAwesome,
-                            contentDescription = stringResource(R.string.live_face_camera_analyze_desc),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onSwapLayout,
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color(0x9912192B),
-                            contentColor = Color(0xFFA855F7)
-                        ),
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("btn_live_camera_swap")
-                    ) {
-                        Icon(
-                            imageVector = if (isCameraExpandedFull) {
-                                Icons.Filled.CloseFullscreen
-                            } else {
-                                Icons.Filled.OpenInFull
-                            },
-                            contentDescription = stringResource(R.string.live_face_camera_swap_desc),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

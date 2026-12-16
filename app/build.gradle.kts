@@ -85,6 +85,22 @@ secrets {
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
+// Bundle offline Three.js r149 runtime from the Robot Cat 3D HTML asset without copying unused files.
+val robotCatSourceHtml = rootProject.file("public/assets/aistudio/Robot_Cat_Assistant_3D_013aabfe.html")
+val threeJsAssetFile = file("src/main/assets/three.r149.min.js")
+if (robotCatSourceHtml.exists() && (!threeJsAssetFile.exists() || threeJsAssetFile.length() < 100_000L)) {
+  val rawHtml = robotCatSourceHtml.readText(Charsets.UTF_8)
+  val startIdx = rawHtml.indexOf("<script>/**")
+  val endIdx = if (startIdx >= 0) rawHtml.indexOf("</script>", startIdx) else -1
+  if (startIdx >= 0 && endIdx > startIdx) {
+    threeJsAssetFile.parentFile?.mkdirs()
+    threeJsAssetFile.writeText(
+      rawHtml.substring(startIdx + "<script>".length, endIdx),
+      Charsets.UTF_8
+    )
+  }
+}
+
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
