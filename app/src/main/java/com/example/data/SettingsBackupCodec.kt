@@ -78,7 +78,8 @@ data class AndeeSettingsBackupData(
     val firstSetupCompleted: Boolean? = null,
     val bankingSafeModeEnabled: Boolean? = null,
     val gpsAutoLocationEnabled: Boolean? = null,
-    val customSensitivePackages: String? = null
+    val customSensitivePackages: String? = null,
+    val backgroundScreenEnabled: Boolean? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -180,7 +181,8 @@ object SettingsBackupCodec {
                 firstSetupCompleted = settings.firstSetupCompleted,
                 bankingSafeModeEnabled = settings.bankingSafeModeEnabled,
                 gpsAutoLocationEnabled = settings.gpsAutoLocationEnabled,
-                customSensitivePackages = settings.customSensitivePackages
+                customSensitivePackages = settings.customSensitivePackages,
+                backgroundScreenEnabled = settings.backgroundScreenEnabled
             )
         )
         return payloadAdapter.toJson(payload)
@@ -315,7 +317,8 @@ object SettingsBackupCodec {
             firstSetupCompleted = s.firstSetupCompleted ?: defaults.firstSetupCompleted,
             bankingSafeModeEnabled = s.bankingSafeModeEnabled ?: defaults.bankingSafeModeEnabled,
             gpsAutoLocationEnabled = s.gpsAutoLocationEnabled ?: defaults.gpsAutoLocationEnabled,
-            customSensitivePackages = s.customSensitivePackages?.trim()?.take(1500) ?: defaults.customSensitivePackages
+            customSensitivePackages = s.customSensitivePackages?.trim()?.take(1500) ?: defaults.customSensitivePackages,
+            backgroundScreenEnabled = s.backgroundScreenEnabled ?: defaults.backgroundScreenEnabled
         )
 
         return Result.success(

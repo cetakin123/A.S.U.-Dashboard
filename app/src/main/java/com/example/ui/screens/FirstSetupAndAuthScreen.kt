@@ -20,15 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Login
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -54,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -137,7 +131,7 @@ fun FirstSetupAndAuthScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.CloudSync,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_cloud_sync),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -183,7 +177,7 @@ fun FirstSetupAndAuthScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         SetupFeatureRow(
-                            icon = Icons.Filled.CloudSync,
+                            icon = ImageVector.vectorResource(R.drawable.ic_cloud_sync),
                             title = "Login Sekali, Jalan Offline Seterusnya",
                             desc = "Login Google hanya untuk setup awal sinkronisasi memori & skill; setelah itu head unit bisa langsung masuk walau tanpa internet."
                         )
@@ -193,7 +187,7 @@ fun FirstSetupAndAuthScreen(
                             desc = "Saat GPS aktif, A.S.U langsung menyesuaikan wilayah & zona waktu tanpa perlu mengetik kode pos."
                         )
                         SetupFeatureRow(
-                            icon = Icons.Filled.Security,
+                            icon = ImageVector.vectorResource(R.drawable.ic_security),
                             title = "Mode Aman Perbankan",
                             desc = "Otomatis menyembunyikan overlay kontrol dan menjeda pemindaian aksesibilitas saat aplikasi sensitif dibuka."
                         )
@@ -237,7 +231,7 @@ fun FirstSetupAndAuthScreen(
                                         .testTag("btn_import_google_services")
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.UploadFile,
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_upload_file),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onErrorContainer,
                                         modifier = Modifier.size(18.dp)
@@ -272,7 +266,7 @@ fun FirstSetupAndAuthScreen(
                         Spacer(Modifier.size(10.dp))
                         Text("Menghubungkan Akun Google...")
                     } else {
-                        Icon(Icons.Filled.Login, contentDescription = null)
+                        Icon(ImageVector.vectorResource(R.drawable.ic_login), contentDescription = null)
                         Spacer(Modifier.size(10.dp))
                         Text(
                             text = stringResource(R.string.setup_sign_in_google),
@@ -341,7 +335,7 @@ fun FirstSetupAndAuthScreen(
                             testTag = "btn_setup_grant_location"
                         )
                         SetupPermissionRow(
-                            icon = Icons.Filled.Mic,
+                            icon = ImageVector.vectorResource(R.drawable.ic_mic),
                             title = "Mikrofon (A.S.U Live & Suara)",
                             granted = permissionStatus.microphoneGranted,
                             actionLabel = "Izinkan",
@@ -349,7 +343,7 @@ fun FirstSetupAndAuthScreen(
                             testTag = "btn_setup_grant_mic"
                         )
                         SetupPermissionRow(
-                            icon = Icons.Filled.Layers,
+                            icon = ImageVector.vectorResource(R.drawable.ic_layers),
                             title = "Overlay Kontrol Layar & Skill",
                             granted = permissionStatus.overlayEnabled,
                             actionLabel = "Atur",
@@ -357,7 +351,7 @@ fun FirstSetupAndAuthScreen(
                             testTag = "btn_setup_grant_overlay"
                         )
                         SetupPermissionRow(
-                            icon = Icons.Filled.AccessibilityNew,
+                            icon = ImageVector.vectorResource(R.drawable.ic_accessibility_new),
                             title = "Aksesibilitas Layar",
                             granted = permissionStatus.accessibilityEnabled,
                             actionLabel = "Aktifkan",

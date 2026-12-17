@@ -18,18 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -60,11 +51,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.core.BrainMode
 import com.example.data.SettingsRepository
 import com.example.ui.AndeeViewModel
@@ -171,7 +165,7 @@ fun ActivityAndBrainScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(ImageVector.vectorResource(R.drawable.ic_auto_awesome), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Text("Arsitektur Otak AI (Brain Mode)", style = MaterialTheme.typography.titleLarge)
                     }
 
@@ -263,7 +257,7 @@ fun ActivityAndBrainScreen(
                                 .fillMaxWidth()
                                 .testTag("btn_test_gemini_logic")
                         ) {
-                            Icon(Icons.Filled.NetworkCheck, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(ImageVector.vectorResource(R.drawable.ic_network_check), contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.size(6.dp))
                             Text("Uji Koneksi Gemini (${settings.geminiModelName})")
                         }
@@ -417,7 +411,7 @@ fun ActivityAndBrainScreen(
                                     modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
-                                        imageVector = if (showApiKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                        imageVector = ImageVector.vectorResource(if (showApiKey) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
                                         contentDescription = if (showApiKey) "Sembunyikan API key" else "Tampilkan API key"
                                     )
                                 }
@@ -475,7 +469,7 @@ fun ActivityAndBrainScreen(
                                     .weight(1f)
                                     .testTag("btn_save_custom_endpoint")
                             ) {
-                                Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(ImageVector.vectorResource(R.drawable.ic_save), contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.size(6.dp))
                                 Text("Simpan & Aktifkan")
                             }
@@ -488,7 +482,7 @@ fun ActivityAndBrainScreen(
                                     .weight(1f)
                                     .testTag("btn_test_custom_endpoint")
                             ) {
-                                Icon(Icons.Filled.NetworkCheck, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(ImageVector.vectorResource(R.drawable.ic_network_check), contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.size(6.dp))
                                 Text("Uji Koneksi")
                             }
@@ -518,7 +512,7 @@ fun ActivityAndBrainScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Filled.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                            Icon(ImageVector.vectorResource(R.drawable.ic_schedule), contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                             Column {
                                 Text("Heartbeat Proaktif", style = MaterialTheme.typography.titleLarge)
                                 Text(
@@ -590,7 +584,7 @@ fun ActivityAndBrainScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(ImageVector.vectorResource(R.drawable.ic_history), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text("Timeline Aktivitas", style = MaterialTheme.typography.titleLarge)
                 }
                 if (timeline.isNotEmpty()) {
@@ -598,7 +592,7 @@ fun ActivityAndBrainScreen(
                         onClick = { viewModel.clearTimeline() },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(Icons.Filled.DeleteSweep, contentDescription = "Bersihkan timeline")
+                        Icon(ImageVector.vectorResource(R.drawable.ic_delete_sweep), contentDescription = "Bersihkan timeline")
                     }
                 }
             }
@@ -736,7 +730,7 @@ private fun EndpointStatusBanner(status: CustomEndpointUiStatus) {
                     Text(status.message, style = MaterialTheme.typography.bodyMedium)
                 }
                 is CustomEndpointUiStatus.Error -> {
-                    Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    Icon(ImageVector.vectorResource(R.drawable.ic_error_outline), contentDescription = null, tint = MaterialTheme.colorScheme.error)
                     Text(status.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 }
                 CustomEndpointUiStatus.Idle -> Unit

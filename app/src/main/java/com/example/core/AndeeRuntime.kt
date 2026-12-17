@@ -20,6 +20,7 @@ import com.example.device.PermissionsController
 import com.example.device.PostalLocationResult
 import com.example.device.TimeLocationReferenceHelper
 import com.example.device.VoiceEngine
+import com.example.device.vscreen.VirtualScreenManager
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +72,8 @@ object AndeeRuntime {
         private set
     lateinit var bluetoothPhoneBridge: BluetoothPhoneBridge
         private set
+    lateinit var virtualScreenManager: VirtualScreenManager
+        private set
     var isLowRamDevice: Boolean = false
         private set
     val skillLearningRecorder = SkillLearningRecorder()
@@ -79,6 +82,9 @@ object AndeeRuntime {
     val isMainUiForeground: StateFlow<Boolean> = _isMainUiForeground.asStateFlow()
 
     fun isNetworkOnline(): Boolean = if (!initialized) true else networkConnectivityMonitor.isOnlineNow()
+
+    fun activeVirtualDisplayIdForAgent(): Int? =
+        if (!initialized) null else virtualScreenManager.activeDisplayIdForAgent()
 
     fun setMainUiForeground(inForeground: Boolean) {
         _isMainUiForeground.value = inForeground
@@ -123,6 +129,7 @@ object AndeeRuntime {
             }.getOrDefault(false)
             networkConnectivityMonitor = NetworkConnectivityMonitor(appCtx)
             permissionsController = PermissionsController(appCtx)
+            virtualScreenManager = VirtualScreenManager(appCtx)
             voiceEngine = VoiceEngine(appCtx)
             googleAuthManager = GoogleAuthManager(appCtx)
             cloudSyncRepository = CloudSyncRepository(
@@ -164,7 +171,8 @@ object AndeeRuntime {
                 },
                 onSyncGpsLocation = {
                     syncGpsLocationIfAvailable()
-                }
+                },
+                virtualScreenManager = virtualScreenManager
             )
             orchestrator = AgentOrchestrator(
                 brain = sharedBrain,
@@ -280,6 +288,15 @@ object AndeeRuntime {
                     }
                 }
             )
+            appScope.launch {
+                var lastEnabled: Boolean? = null
+                settingsState.collect { next ->
+                    if (lastEnabled != next.backgroundScreenEnabled) {
+                        lastEnabled = next.backgroundScreenEnabled
+                        virtualScreenManager.setFeatureEnabled(next.backgroundScreenEnabled)
+                    }
+                }
+            }
             initialized = true
         }
     }

@@ -50,6 +50,7 @@ import com.example.device.NotificationActionHub
 import com.example.device.PermissionStatusSnapshot
 import com.example.device.SensitiveAppGuard
 import com.example.device.TtsVoiceInfo
+import com.example.device.vscreen.VirtualScreenStatus
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import java.io.ByteArrayOutputStream
@@ -131,6 +132,7 @@ class AndeeViewModel(application: Application) : AndroidViewModel(application) {
     val gpsSyncState: StateFlow<GpsSyncUiState> = DeviceLocationSyncHelper.gpsSyncState
     val activeProtectedPackage: StateFlow<String?> = SensitiveAppGuard.activeProtectedPackage
     val manualSafePaused: StateFlow<Boolean> = SensitiveAppGuard.manualSafePaused
+    val virtualScreenStatus: StateFlow<VirtualScreenStatus> = AndeeRuntime.virtualScreenManager.status
 
     val memories: StateFlow<List<MemoryNoteEntity>> = repository.memories
         .catch { emit(emptyList()) }
@@ -192,6 +194,9 @@ class AndeeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _settingsImportRevision = MutableStateFlow(0)
     val settingsImportRevision: StateFlow<Int> = _settingsImportRevision
+
+    private val _isTestingVirtualScreen = MutableStateFlow(false)
+    val isTestingVirtualScreen: StateFlow<Boolean> = _isTestingVirtualScreen
 
     init {
         viewModelScope.launch(Dispatchers.IO + bgExceptionHandler) {
@@ -616,6 +621,40 @@ class AndeeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setScreenControlOverlayEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsRepo.setScreenControlOverlayEnabled(enabled) }
+    }
+
+    fun setBackgroundScreenEnabled(enabled: Boolean) {
+        AndeeRuntime.virtualScreenManager.setFeatureEnabled(enabled)
+        viewModelScope.launch { settingsRepo.setBackgroundScreenEnabled(enabled) }
+    }
+
+    fun refreshVirtualScreenStatus() {
+        AndeeRuntime.virtualScreenManager.refreshStatus()
+    }
+
+    fun requestShizukuPermission() {
+        AndeeRuntime.virtualScreenManager.requestShizukuPermission()
+    }
+
+    fun testStartVirtualScreen() {
+        viewModelScope.launch(Dispatchers.IO + bgExceptionHandler) {
+            _isTestingVirtualScreen.value = true
+            try {
+                if (!settings.value.backgroundScreenEnabled) {
+                    settingsRepo.setBackgroundScreenEnabled(true)
+                    AndeeRuntime.virtualScreenManager.setFeatureEnabled(true)
+                }
+                AndeeRuntime.virtualScreenManager.startVirtualDisplay(targetForAgent = false)
+            } finally {
+                _isTestingVirtualScreen.value = false
+            }
+        }
+    }
+
+    fun stopVirtualScreen() {
+        viewModelScope.launch(Dispatchers.IO + bgExceptionHandler) {
+            AndeeRuntime.virtualScreenManager.closeVirtualDisplay()
+        }
     }
 
     fun setPreferBluetoothMic(enabled: Boolean) {

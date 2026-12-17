@@ -8,7 +8,6 @@ import com.example.BuildConfig
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.appcheck.FirebaseAppCheck
-import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
 
 private const val TAG = "AppCheckInit"
@@ -343,11 +342,12 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             if (!hasIntentToken) {
                 Log.w(TAG, "Using DebugAppCheckProviderFactory without Intent debug token extra.")
             }
-            appCheck.installAppCheckProviderFactory(
-                DebugAppCheckProviderFactory.getInstance()
-            )
-            appCheckInstalled = true
-            Log.d(TAG, "DebugAppCheckProviderFactory installed.")
+            val debugFactory = getDebugAppCheckProviderFactory()
+            if (debugFactory != null) {
+                appCheck.installAppCheckProviderFactory(debugFactory)
+                appCheckInstalled = true
+                Log.d(TAG, "DebugAppCheckProviderFactory installed.")
+            }
         } else if (!siteKey.isNullOrBlank()) {
             appCheck.installAppCheckProviderFactory(
                 RecaptchaAppCheckProviderFactory.getInstance(siteKey)

@@ -36,30 +36,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.BluetoothAudio
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.HeadsetMic
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.VolumeOff
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -90,11 +72,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.core.ChatBubbleItem
 import com.example.core.ExecutionSafetyMode
 import com.example.core.OrbMood
@@ -242,7 +227,7 @@ fun AgentHomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Fullscreen,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_fullscreen),
                                     contentDescription = "Buka A.S.U Live Launcher",
                                     modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.primary
@@ -326,7 +311,9 @@ fun AgentHomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (settings.sleepModeEnabled) Icons.Filled.WbSunny else Icons.Filled.Bedtime,
+                                    imageVector = ImageVector.vectorResource(
+                                        if (settings.sleepModeEnabled) R.drawable.ic_wb_sunny else R.drawable.ic_bedtime
+                                    ),
                                     contentDescription = "Mode Tidur atau Nonaktif",
                                     tint = if (settings.sleepModeEnabled) {
                                         MaterialTheme.colorScheme.onSecondaryContainer
@@ -368,7 +355,9 @@ fun AgentHomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (silentActive) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
+                                    imageVector = ImageVector.vectorResource(
+                                        if (silentActive) R.drawable.ic_volume_off else R.drawable.ic_volume_up
+                                    ),
                                     contentDescription = "Mode Senyap",
                                     tint = if (silentActive) {
                                         MaterialTheme.colorScheme.onErrorContainer
@@ -419,11 +408,13 @@ fun AgentHomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (headsetStatus.isHeadsetConnected) {
-                                        Icons.Filled.BluetoothAudio
-                                    } else {
-                                        Icons.Filled.HeadsetMic
-                                    },
+                                    imageVector = ImageVector.vectorResource(
+                                        if (headsetStatus.isHeadsetConnected) {
+                                            R.drawable.ic_bluetooth_audio
+                                        } else {
+                                            R.drawable.ic_headset_mic
+                                        }
+                                    ),
                                     contentDescription = "Mode Headset Active Sensing",
                                     tint = if (headsetStatus.isHeadsetModeActive || headsetStatus.isHeadsetConnected) {
                                         settings.character.primaryColor
@@ -477,7 +468,7 @@ fun AgentHomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (hasPostal) Icons.Filled.LocationOn else Icons.Filled.Schedule,
+                                    imageVector = if (hasPostal) Icons.Filled.LocationOn else ImageVector.vectorResource(R.drawable.ic_schedule),
                                     contentDescription = "Referensi Waktu dan Lokasi Kode Pos",
                                     tint = if (hasPostal) {
                                         settings.character.primaryColor
@@ -522,7 +513,9 @@ fun AgentHomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (isAskMode) Icons.Filled.Shield else Icons.Filled.Bolt,
+                                    imageVector = ImageVector.vectorResource(
+                                        if (isAskMode) R.drawable.ic_shield else R.drawable.ic_bolt
+                                    ),
                                     contentDescription = "Mode Keamanan Eksekusi",
                                     tint = if (isAskMode) {
                                         MaterialTheme.colorScheme.onPrimaryContainer
@@ -601,12 +594,14 @@ fun AgentHomeScreen(
                     )
                 ) {
                     Icon(
-                        imageVector = when {
-                            settings.sleepModeEnabled -> Icons.Filled.WbSunny
-                            isRunning -> Icons.Filled.Stop
-                            isListening -> Icons.Filled.GraphicEq
-                            else -> Icons.Filled.Mic
-                        },
+                        imageVector = ImageVector.vectorResource(
+                            when {
+                                settings.sleepModeEnabled -> R.drawable.ic_wb_sunny
+                                isRunning -> R.drawable.ic_stop
+                                isListening -> R.drawable.ic_graphic_eq
+                                else -> R.drawable.ic_mic
+                            }
+                        ),
                         contentDescription = when {
                             settings.sleepModeEnabled -> "Bangunkan A.S.U"
                             isListening -> "Berhenti mendengarkan"
@@ -687,7 +682,7 @@ fun AgentHomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Bedtime,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_bedtime),
                         contentDescription = "Mode Tidur aktif",
                         tint = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -784,7 +779,7 @@ fun AgentHomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.SystemUpdate,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_system_update),
                                     contentDescription = "Pembaruan Tersedia",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
@@ -846,7 +841,7 @@ fun AgentHomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.SystemUpdate,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_system_update),
                                     contentDescription = "Mengunduh Pembaruan",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
@@ -934,7 +929,7 @@ fun AgentHomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.NotificationsActive,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_notifications_active),
                                 contentDescription = "Notifikasi Baru",
                                 tint = settings.character.primaryColor
                             )
@@ -961,7 +956,7 @@ fun AgentHomeScreen(
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.Reply,
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_reply),
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -975,7 +970,7 @@ fun AgentHomeScreen(
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Filled.Archive,
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_archive),
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -1083,7 +1078,11 @@ fun AgentHomeScreen(
                             AssistChip(
                                 onClick = { viewModel.continueTaskWithVoice() },
                                 leadingIcon = {
-                                    Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_mic),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
                                 },
                                 label = {
                                     Text(
@@ -1204,7 +1203,9 @@ private fun AgentMessageBubble(
                                     .testTag("btn_speak_message_${item.id}")
                             ) {
                                 Icon(
-                                    imageVector = if (isSpeaking) Icons.Filled.Stop else Icons.Filled.VolumeUp,
+                                    imageVector = ImageVector.vectorResource(
+                                        if (isSpeaking) R.drawable.ic_stop else R.drawable.ic_volume_up
+                                    ),
                                     contentDescription = if (isSpeaking) "Hentikan suara" else "Bacakan pesan",
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)

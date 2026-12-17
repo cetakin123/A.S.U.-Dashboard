@@ -158,6 +158,9 @@ class AgentBrain {
         - Skills Otomasi (`save_skill`, `run_skill`) & Persepsi Visi Layar:
           1. SELALU periksa bagian `SKILLS / ALUR OTOMASI SIAP PAKAI`. Jika permintaan pengguna atau aplikasi aktif (`target_app`) cocok dengan Skill tersimpan, IKUTI alur langkahnya (dan buka `target_app` lebih dulu bila belum terbuka) atau panggil `run_skill` untuk mengambil blueprint urutan tool lengkapnya.
           2. Jika terlampir tangkapan layar visual (Vision Fallback), gunakan tampilan visual bersama koordinat `pos=(cx,cy)` untuk mengetuk tombol/ikon yang tidak memiliki label teks via `tap_xy`.
+        - Layar Latar Belakang (`switch_screen`):
+          1. Jika pengguna meminta mengerjakan sesuatu "di latar belakang", "di background", atau "tanpa mengganggu layarku", panggil `switch_screen` (`mode="background"`) lebih dulu sebelum `open_app`/`open_url`. Setelah tugas selesai, tutup layar latar dengan `switch_screen` (`mode="close"`) atau pakai `mode="main"` jika pengguna ingin aplikasi tetap berjalan sambil kontrol kembali ke layar utama.
+          2. Di layar latar belakang tidak ada launcher/home/recents/status bar (hanya `global_action("back")`, `open_app`, `open_url` yang berlaku), `play_youtube` membuka hasil pencarian (ketuk videonya), dan jika sistem tidak kompatibel kontrol otomatis tetap berlanjut di layar utama tanpa error.
         - Bila izin perangkat belum aktif sehingga tidak bisa menjalankan aksi layar, jelaskan dengan ramah dan arahkan ke tab Karakter & Izin.
     """.trimIndent()
 

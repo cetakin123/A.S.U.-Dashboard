@@ -27,15 +27,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.BluetoothAudio
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
@@ -57,10 +51,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.core.OrbCharacter
 import com.example.core.OrbMood
 import com.example.core.PostTaskVoicePhase
@@ -295,7 +292,7 @@ fun ScreenControlOverlayCard(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.BluetoothAudio,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_bluetooth_audio),
                                     contentDescription = "Mic Bluetooth Aktif",
                                     tint = Color(0xFF38BDF8),
                                     modifier = Modifier.size(12.dp)
@@ -318,7 +315,7 @@ fun ScreenControlOverlayCard(
                             contentColor = Color.White
                         )
                     ) {
-                        Icon(Icons.Filled.Stop, contentDescription = "Hentikan kontrol layar")
+                        Icon(ImageVector.vectorResource(R.drawable.ic_stop), contentDescription = "Hentikan kontrol layar")
                     }
                 }
             }
@@ -402,7 +399,7 @@ fun ScreenControlOverlayCard(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Link,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_link),
                                     contentDescription = "Link artikel terdeteksi",
                                     tint = character.primaryColor,
                                     modifier = Modifier.size(14.dp)
@@ -451,10 +448,10 @@ fun ScreenControlOverlayCard(
                                     Icon(
                                         imageVector = when {
                                             overlayState.postTaskPhase == PostTaskVoicePhase.READING_RESULT || isSpeaking ->
-                                                Icons.Filled.RecordVoiceOver
+                                                ImageVector.vectorResource(R.drawable.ic_record_voice_over)
                                             bluetoothMicStatus.isRoutedToBluetooth ->
-                                                Icons.Filled.BluetoothAudio
-                                            else -> Icons.Filled.GraphicEq
+                                                ImageVector.vectorResource(R.drawable.ic_bluetooth_audio)
+                                            else -> ImageVector.vectorResource(R.drawable.ic_graphic_eq)
                                         },
                                         contentDescription = null,
                                         tint = character.primaryColor,
@@ -551,7 +548,7 @@ fun ScreenControlOverlayCard(
                             },
                             modifier = Modifier.testTag("btn_overlay_voice_help")
                         ) {
-                            Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(ImageVector.vectorResource(R.drawable.ic_mic), contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.size(4.dp))
                             Text(if (overlayState.isPostControlFollowUp) "Dengarkan" else "Bantuan Suara")
                         }

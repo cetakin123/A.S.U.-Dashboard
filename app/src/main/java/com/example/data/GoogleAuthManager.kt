@@ -275,12 +275,13 @@ class GoogleAuthManager(private val appContext: Context) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val shouldFallbackToClassic = onLaunchLegacySignInIntent != null && (
+                val fallbackLauncher = onLaunchLegacySignInIntent
+                val shouldFallbackToClassic = fallbackLauncher != null && (
                     e is GetCredentialException ||
                         e.message?.contains("16:", ignoreCase = true) == true ||
                         e.message?.contains("temporarily blocked", ignoreCase = true) == true
                     )
-                if (shouldFallbackToClassic && onLaunchLegacySignInIntent != null) {
+                if (shouldFallbackToClassic && fallbackLauncher != null) {
                     Log.w(
                         "GoogleAuthManager",
                         "CredentialManager failed (${e.javaClass.simpleName}); switching to classic GoogleSignInClient",

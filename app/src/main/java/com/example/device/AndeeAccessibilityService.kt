@@ -162,9 +162,37 @@ class AndeeAccessibilityService : AccessibilityService(),
     @Volatile
     private var indexedElements: Map<Int, IndexedElement> = emptyMap()
 
-    /** Waktu (uptime) event perubahan UI terakhir dari aplikasi lain, untuk deteksi layar diam. */
+    /** Waktu (uptime) event perubahan UI terakhir dari aplikasi lain per displayId, untuk deteksi layar diam. */
     @Volatile
     private var lastUiChangeEventAt: Long = 0L
+    private val lastUiChangeByDisplay = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+
+    private fun activeVirtualDisplayId(): Int? = AndeeRuntime.activeVirtualDisplayIdForAgent()
+
+    private fun currentTargetDisplayId(): Int = activeVirtualDisplayId() ?: Display.DEFAULT_DISPLAY
+
+    private fun currentDisplayDimensions(): Pair<Int, Int> {
+        val vId = activeVirtualDisplayId()
+        if (vId != null) {
+            val st = AndeeRuntime.virtualScreenManager.status.value
+            return st.width.coerceAtLeast(480) to st.height.coerceAtLeast(480)
+        }
+        val m = resources.displayMetrics
+        return m.widthPixels.coerceAtLeast(1) to m.heightPixels.coerceAtLeast(1)
+    }
+
+    private fun windowsForDisplay(displayId: Int): List<AccessibilityWindowInfo> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val perDisplay = runCatching { windowsOnAllDisplays.get(displayId) }.getOrNull()
+            if (!perDisplay.isNullOrEmpty()) return perDisplay
+            if (displayId != Display.DEFAULT_DISPLAY) return emptyList()
+        }
+        return if (displayId == Display.DEFAULT_DISPLAY) {
+            runCatching { windows }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -232,8 +260,16 @@ class AndeeAccessibilityService : AccessibilityService(),
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
         val pkg = event.packageName?.toString().orEmpty()
+        val eventDisplayId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching { event.displayId }.getOrDefault(Display.DEFAULT_DISPLAY)
+        } else {
+            Display.DEFAULT_DISPLAY
+        }
+        val targetDisplayId = currentTargetDisplayId()
         if (pkg.isNotBlank() && pkg != packageName) {
-            _lastActivePackage.value = pkg
+            if (eventDisplayId == targetDisplayId || activeVirtualDisplayId() == null) {
+                _lastActivePackage.value = pkg
+            }
             runCatching {
                 AndeeRuntime.ensureInitialized(applicationContext)
                 val settings = AndeeRuntime.settingsState.value
@@ -254,13 +290,19 @@ class AndeeAccessibilityService : AccessibilityService(),
             return
         }
 
-        // Catat perubahan UI dari aplikasi lain (overlay milik A.S.U diabaikan agar animasinya
+        // Catat perubahan UI dari aplikasi lain per display (overlay milik A.S.U diabaikan agar animasinya
         // tidak membuat layar dianggap "belum diam").
         if (pkg != packageName) {
             when (event.eventType) {
                 AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
                 AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
-                AccessibilityEvent.TYPE_VIEW_SCROLLED -> lastUiChangeEventAt = SystemClock.uptimeMillis()
+                AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                    val nowUptime = SystemClock.uptimeMillis()
+                    lastUiChangeByDisplay[eventDisplayId] = nowUptime
+                    if (eventDisplayId == targetDisplayId) {
+                        lastUiChangeEventAt = nowUptime
+                    }
+                }
             }
         }
 
@@ -1000,7 +1042,8 @@ class AndeeAccessibilityService : AccessibilityService(),
             "browser_url",
             "url"
         )
-        val topThresholdY = (resources.displayMetrics.heightPixels * 0.24f).toInt().coerceAtLeast(180)
+        val (_, displayH) = currentDisplayDimensions()
+        val topThresholdY = (displayH * 0.24f).toInt().coerceAtLeast(180)
         var fallbackTopUrl: String? = null
 
         for (root in candidateRoots()) {
@@ -1053,14 +1096,26 @@ class AndeeAccessibilityService : AccessibilityService(),
         publishIndex: Boolean = false,
         maxTextChars: Int = 65
     ): String {
+        val virtualDisplayId = activeVirtualDisplayId()
+        val (displayW, displayH) = currentDisplayDimensions()
         val root = activeOrFallbackRoot()
             ?: candidateRoots().firstOrNull()
-            ?: return "Tidak ada jendela aktif yang terbaca."
+            ?: return if (virtualDisplayId != null) {
+                if (publishIndex) indexedElements = emptyMap()
+                "Package aktif: (kosong) | Layar latar belakang (#$virtualDisplayId): ${displayW}x${displayH} px\n" +
+                    "Belum ada aplikasi terbuka di layar latar belakang. Panggil open_app atau open_url untuk membuka aplikasi."
+            } else {
+                "Tidak ada jendela aktif yang terbaca."
+            }
         val activePkg = root.packageName?.toString()
             ?: _lastActivePackage.value
-        val metrics = resources.displayMetrics
+        val screenLabel = if (virtualDisplayId != null) {
+            "Layar latar belakang (#$virtualDisplayId)"
+        } else {
+            "Layar"
+        }
         val lines = mutableListOf<String>()
-        lines.add("Package aktif: $activePkg | Layar: ${metrics.widthPixels}x${metrics.heightPixels} px")
+        lines.add("Package aktif: $activePkg | $screenLabel: ${displayW}x${displayH} px")
         val collected = mutableListOf<IndexedElement>()
         traverseNodes(root, lines, collected, maxNodes, depth = 0, maxTextChars = maxTextChars)
         if (publishIndex) {
@@ -1081,18 +1136,20 @@ class AndeeAccessibilityService : AccessibilityService(),
         expectChangeWithinMs: Long = 0L
     ): Long {
         val start = SystemClock.uptimeMillis()
+        val targetDisplay = currentTargetDisplayId()
         delay(minWaitMs.coerceAtLeast(0L))
         while (true) {
             val now = SystemClock.uptimeMillis()
             if (now - start >= maxWaitMs) break
-            val sawChangeSinceStart = lastUiChangeEventAt >= start
+            val lastChange = lastUiChangeByDisplay[targetDisplay] ?: 0L
+            val sawChangeSinceStart = lastChange >= start
             // Untuk aksi navigasi (buka app/URL), aplikasi bisa lambat mulai merespons:
             // tunggu sampai ada perubahan pertama (maks. expectChangeWithinMs) sebelum menilai "diam".
             if (!sawChangeSinceStart && now - start < expectChangeWithinMs) {
                 delay(50L)
                 continue
             }
-            if (now - lastUiChangeEventAt >= quietMs) break
+            if (now - lastChange >= quietMs) break
             delay(50L)
         }
         return SystemClock.uptimeMillis() - start
@@ -1102,7 +1159,10 @@ class AndeeAccessibilityService : AccessibilityService(),
     fun uiChangeMarker(): Long = SystemClock.uptimeMillis()
 
     /** True bila ada event perubahan UI (dari aplikasi lain) sejak [marker]. */
-    fun uiChangedSince(marker: Long): Boolean = lastUiChangeEventAt >= marker
+    fun uiChangedSince(marker: Long): Boolean {
+        val lastChange = lastUiChangeByDisplay[currentTargetDisplayId()] ?: 0L
+        return lastChange >= marker
+    }
 
     /**
      * Hasil baca ulang `type_text` terakhir: true = isi kolom cocok, false = tidak cocok,
@@ -1225,7 +1285,8 @@ class AndeeAccessibilityService : AccessibilityService(),
     }
 
     private fun findFallbackAppRoot(): AccessibilityNodeInfo? {
-        return runCatching { windows }.getOrDefault(emptyList())
+        val targetDisplay = currentTargetDisplayId()
+        return windowsForDisplay(targetDisplay)
             .filter { win ->
                 win.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
                     win.root != null &&
@@ -1239,6 +1300,9 @@ class AndeeAccessibilityService : AccessibilityService(),
     }
 
     suspend fun captureScreenBitmap(): Bitmap? {
+        if (activeVirtualDisplayId() != null) {
+            return AndeeRuntime.virtualScreenManager.captureBitmap()
+        }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         return suspendCancellableCoroutine { cont ->
             takeScreenshot(
@@ -1369,8 +1433,12 @@ class AndeeAccessibilityService : AccessibilityService(),
         }
     }
 
-    suspend fun tapAt(x: Float, y: Float): Boolean =
-        tapAtMainDisplay(x, y)
+    suspend fun tapAt(x: Float, y: Float): Boolean {
+        if (activeVirtualDisplayId() != null) {
+            return AndeeRuntime.virtualScreenManager.injectTap(x.toInt(), y.toInt())
+        }
+        return tapAtMainDisplay(x, y)
+    }
 
     private suspend fun tapAtMainDisplay(x: Float, y: Float): Boolean = suspendCancellableCoroutine { cont ->
         val path = Path().apply { moveTo(x, y) }
@@ -1410,8 +1478,12 @@ class AndeeAccessibilityService : AccessibilityService(),
         return tapAt(rect.centerX().toFloat(), rect.centerY().toFloat())
     }
 
-    suspend fun longPressAt(x: Float, y: Float, durationMs: Long = 650L): Boolean =
-        longPressAtMainDisplay(x, y, durationMs)
+    suspend fun longPressAt(x: Float, y: Float, durationMs: Long = 650L): Boolean {
+        if (activeVirtualDisplayId() != null) {
+            return AndeeRuntime.virtualScreenManager.injectLongPress(x.toInt(), y.toInt(), durationMs.toInt())
+        }
+        return longPressAtMainDisplay(x, y, durationMs)
+    }
 
     private suspend fun longPressAtMainDisplay(x: Float, y: Float, durationMs: Long): Boolean =
         suspendCancellableCoroutine { cont ->
@@ -1458,7 +1530,14 @@ class AndeeAccessibilityService : AccessibilityService(),
         endX: Float,
         endY: Float,
         durationMs: Long = 320L
-    ): Boolean = swipeMainDisplay(startX, startY, endX, endY, durationMs)
+    ): Boolean {
+        if (activeVirtualDisplayId() != null) {
+            return AndeeRuntime.virtualScreenManager.injectSwipe(
+                startX.toInt(), startY.toInt(), endX.toInt(), endY.toInt(), durationMs.toInt()
+            )
+        }
+        return swipeMainDisplay(startX, startY, endX, endY, durationMs)
+    }
 
     private suspend fun swipeMainDisplay(
         startX: Float,
@@ -1496,7 +1575,19 @@ class AndeeAccessibilityService : AccessibilityService(),
         endX: Float,
         endY: Float,
         durationMs: Long = 650L
-    ): Boolean = dragDropMainDisplay(startX, startY, endX, endY, durationMs)
+    ): Boolean {
+        if (activeVirtualDisplayId() != null) {
+            // Virtual display approximates drag_drop using a slow swipe.
+            return AndeeRuntime.virtualScreenManager.injectSwipe(
+                startX.toInt(),
+                startY.toInt(),
+                endX.toInt(),
+                endY.toInt(),
+                durationMs = (durationMs + 300L).coerceIn(700L, 1800L).toInt()
+            )
+        }
+        return dragDropMainDisplay(startX, startY, endX, endY, durationMs)
+    }
 
     private suspend fun dragDropMainDisplay(
         startX: Float,
@@ -1720,9 +1811,9 @@ class AndeeAccessibilityService : AccessibilityService(),
     }
 
     suspend fun scroll(direction: String): Boolean {
-        val metrics = resources.displayMetrics
-        val w = metrics.widthPixels.toFloat()
-        val h = metrics.heightPixels.toFloat()
+        val (displayW, displayH) = currentDisplayDimensions()
+        val w = displayW.toFloat()
+        val h = displayH.toFloat()
         val cx = w * 0.5f
         val cy = h * 0.5f
 
@@ -1736,8 +1827,15 @@ class AndeeAccessibilityService : AccessibilityService(),
         return swipe(startX, startY, endX, endY, durationMs = 320L)
     }
 
-    fun performNavAction(action: String): Boolean {
-        val globalId = when (action.trim().lowercase()) {
+    suspend fun performNavAction(action: String): Boolean {
+        val normalized = action.trim().lowercase()
+        if (activeVirtualDisplayId() != null) {
+            when (normalized) {
+                "back" -> return AndeeRuntime.virtualScreenManager.injectBack()
+                "home", "recents", "all_apps" -> return false
+            }
+        }
+        val globalId = when (normalized) {
             "back" -> GLOBAL_ACTION_BACK
             "home" -> GLOBAL_ACTION_HOME
             "recents" -> GLOBAL_ACTION_RECENTS
@@ -1871,6 +1969,9 @@ class AndeeAccessibilityService : AccessibilityService(),
     }
 
     private fun activeOrFallbackRoot(): AccessibilityNodeInfo? {
+        if (activeVirtualDisplayId() != null) {
+            return findFallbackAppRoot()
+        }
         val active = runCatching { rootInActiveWindow }.getOrNull()
         if (active != null && active.packageName?.toString() != packageName) {
             return active
@@ -1879,10 +1980,23 @@ class AndeeAccessibilityService : AccessibilityService(),
     }
 
     private fun candidateRoots(): List<AccessibilityNodeInfo> {
+        val virtualDisplayId = activeVirtualDisplayId()
+        if (virtualDisplayId != null) {
+            return windowsForDisplay(virtualDisplayId)
+                .filter { win ->
+                    win.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
+                        win.root != null &&
+                        win.root?.packageName?.toString() != packageName
+                }
+                .sortedByDescending { win ->
+                    (if (win.isFocused) 2 else 0) + (if (win.isActive) 1 else 0)
+                }
+                .mapNotNull { it.root }
+        }
         val roots = mutableListOf<AccessibilityNodeInfo>()
         val active = runCatching { rootInActiveWindow }.getOrNull()
         active?.takeIf { it.packageName?.toString() != packageName }?.let { roots.add(it) }
-        runCatching { windows }.getOrDefault(emptyList()).forEach { win ->
+        windowsForDisplay(Display.DEFAULT_DISPLAY).forEach { win ->
             val r = win.root
             if (r != null &&
                 win.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
@@ -1983,8 +2097,7 @@ class AndeeAccessibilityService : AccessibilityService(),
      * filter chips, ad badges, and bottom navigation bars).
      */
     suspend fun tapFirstContentResult(query: String = ""): Boolean {
-        val h = resources.displayMetrics.heightPixels
-        val w = resources.displayMetrics.widthPixels
+        val (w, h) = currentDisplayDimensions()
         val minContentY = (h * 0.16f).toInt()
         val maxContentY = (h * 0.88f).toInt()
         val queryTokens = query.lowercase().split(" ").filter { it.length >= 2 }

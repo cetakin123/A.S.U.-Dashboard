@@ -139,7 +139,7 @@ object WebBrowserTool {
     }
 
     suspend fun fetchArticleForSummary(rawUrl: String): FetchedWebArticle = withContext(Dispatchers.IO) {
-        val normalized = normalizeWebUrl(rawUrl)
+        val normalized = normalizeUrlForSecureFetch(rawUrl)
         val parsed = normalized.toHttpUrlOrNull()
             ?: return@withContext FetchedWebArticle(
                 url = rawUrl,
@@ -232,7 +232,7 @@ object WebBrowserTool {
     }
 
     suspend fun fetchWebPage(rawUrl: String): String = withContext(Dispatchers.IO) {
-        val normalized = normalizeWebUrl(rawUrl)
+        val normalized = normalizeUrlForSecureFetch(rawUrl)
         val parsed = normalized.toHttpUrlOrNull()
             ?: return@withContext "URL halaman web tidak valid: $rawUrl"
 
@@ -321,6 +321,18 @@ object WebBrowserTool {
             trimmed
         } else {
             "https://$trimmed"
+        }
+    }
+
+    internal fun normalizeUrlForSecureFetch(rawUrl: String): String {
+        val normalized = normalizeWebUrl(rawUrl)
+        if (normalized.isEmpty()) return ""
+        return if (normalized.startsWith("http://", ignoreCase = true) &&
+            !NetworkConnectivityMonitor.isLocalNetworkEndpointUrl(normalized)
+        ) {
+            "https://" + normalized.substring(7)
+        } else {
+            normalized
         }
     }
 

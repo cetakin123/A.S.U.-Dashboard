@@ -25,42 +25,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessibilityNew
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.BluetoothAudio
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.FiberManualRecord
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.HeadsetMic
-import androidx.compose.material.icons.filled.Hub
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material.icons.filled.ViewAgenda
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -93,11 +62,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
+import com.example.R
 import com.example.core.ButtonPressType
 import com.example.core.ButtonRecordingState
 import com.example.core.ExecutionSafetyMode
@@ -156,6 +128,12 @@ fun PersonaAndPermissionsScreen(
     val gpsSyncState by viewModel.gpsSyncState.collectAsStateWithLifecycle()
     val activeProtectedPackage by viewModel.activeProtectedPackage.collectAsStateWithLifecycle()
     val manualSafePaused by viewModel.manualSafePaused.collectAsStateWithLifecycle()
+    val virtualScreenStatus by viewModel.virtualScreenStatus.collectAsStateWithLifecycle()
+    val isTestingVirtualScreen by viewModel.isTestingVirtualScreen.collectAsStateWithLifecycle()
+
+    LaunchedEffect(settings.backgroundScreenEnabled) {
+        viewModel.refreshVirtualScreenStatus()
+    }
 
     var includeSensitiveInExport by rememberSaveable { mutableStateOf(false) }
     var refClockTickMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -307,7 +285,7 @@ fun PersonaAndPermissionsScreen(
                                         .weight(1f)
                                         .testTag("btn_open_app_info")
                                 ) {
-                                    Icon(Icons.Filled.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(ImageVector.vectorResource(R.drawable.ic_lock_open), contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.size(6.dp))
                                     Text("Info Aplikasi")
                                 }
@@ -317,7 +295,7 @@ fun PersonaAndPermissionsScreen(
                                         .weight(1f)
                                         .testTag("btn_open_accessibility")
                                 ) {
-                                    Icon(Icons.Filled.AccessibilityNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(ImageVector.vectorResource(R.drawable.ic_accessibility_new), contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.size(6.dp))
                                     Text("Aksesibilitas")
                                 }
@@ -334,7 +312,7 @@ fun PersonaAndPermissionsScreen(
                     }
 
                     PermissionRowItem(
-                        icon = Icons.Filled.AccessibilityNew,
+                        icon = ImageVector.vectorResource(R.drawable.ic_accessibility_new),
                         title = "Accessibility Service (Baca & Kontrol Layar)",
                         granted = perms.accessibilityEnabled,
                         actionLabel = if (perms.accessibilityEnabled) "Aktif" else "Aktifkan",
@@ -342,7 +320,7 @@ fun PersonaAndPermissionsScreen(
                     )
 
                     PermissionRowItem(
-                        icon = Icons.Filled.Layers,
+                        icon = ImageVector.vectorResource(R.drawable.ic_layers),
                         title = "Overlay Kontrol Layar (Rekam Skill & Konfirmasi)",
                         granted = perms.overlayEnabled,
                         actionLabel = if (perms.overlayEnabled) "Aktif" else "Izinkan",
@@ -350,7 +328,7 @@ fun PersonaAndPermissionsScreen(
                     )
 
                     PermissionRowItem(
-                        icon = Icons.Filled.Mic,
+                        icon = ImageVector.vectorResource(R.drawable.ic_mic),
                         title = "Mikrofon (Perintah Suara)",
                         granted = perms.microphoneGranted,
                         actionLabel = if (perms.microphoneGranted) "Aktif" else "Izinkan",
@@ -374,7 +352,7 @@ fun PersonaAndPermissionsScreen(
                     )
 
                     PermissionRowItem(
-                        icon = Icons.Filled.BluetoothAudio,
+                        icon = ImageVector.vectorResource(R.drawable.ic_bluetooth_audio),
                         title = "Bluetooth HP & Headset Mic (Android 12+)",
                         granted = perms.bluetoothGranted,
                         actionLabel = if (perms.bluetoothGranted) "Aktif" else "Izinkan",
@@ -408,7 +386,7 @@ fun PersonaAndPermissionsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.DirectionsCar,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_directions_car),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -660,7 +638,7 @@ fun PersonaAndPermissionsScreen(
                             .fillMaxWidth()
                             .testTag("btn_save_personalization")
                     ) {
-                        Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(ImageVector.vectorResource(R.drawable.ic_save), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
                         Text("Simpan Personalisasi A.S.U")
                     }
@@ -686,7 +664,7 @@ fun PersonaAndPermissionsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.CloudSync,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_cloud_sync),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -747,7 +725,7 @@ fun PersonaAndPermissionsScreen(
                                 .minimumInteractiveComponentSize()
                                 .testTag("btn_google_sign_out")
                         ) {
-                            Icon(Icons.Filled.Logout, contentDescription = "Keluar akun Google", modifier = Modifier.size(18.dp))
+                            Icon(ImageVector.vectorResource(R.drawable.ic_logout), contentDescription = "Keluar akun Google", modifier = Modifier.size(18.dp))
                             Spacer(Modifier.size(6.dp))
                             Text("Keluar")
                         }
@@ -771,7 +749,7 @@ fun PersonaAndPermissionsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Security,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_security),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -876,7 +854,7 @@ fun PersonaAndPermissionsScreen(
                                 .minimumInteractiveComponentSize()
                                 .testTag("btn_save_custom_sensitive_pkgs")
                         ) {
-                            Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(ImageVector.vectorResource(R.drawable.ic_save), contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.size(6.dp))
                             Text("Simpan Daftar App")
                         }
@@ -958,7 +936,7 @@ fun PersonaAndPermissionsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Schedule,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_schedule),
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.primary
@@ -1377,6 +1355,158 @@ fun PersonaAndPermissionsScreen(
                         )
                     }
 
+                    // Layar Latar Belakang (Shizuku VirtualDisplay)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = when {
+                            virtualScreenStatus.virtualDisplayActive ->
+                                MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
+                            virtualScreenStatus.isRootModeWarning ->
+                                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
+                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            when {
+                                virtualScreenStatus.virtualDisplayActive -> MaterialTheme.colorScheme.tertiary
+                                virtualScreenStatus.isRootModeWarning -> MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+                                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                            }
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.background_screen_title),
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.background_screen_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = { viewModel.refreshVirtualScreenStatus() },
+                                        modifier = Modifier.testTag("btn_refresh_vscreen")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Refresh,
+                                            contentDescription = "Segarkan status Shizuku",
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    Switch(
+                                        checked = settings.backgroundScreenEnabled,
+                                        onCheckedChange = { enabled ->
+                                            viewModel.setBackgroundScreenEnabled(enabled)
+                                            if (enabled &&
+                                                virtualScreenStatus.androidSupported &&
+                                                virtualScreenStatus.shizukuBinderAlive &&
+                                                !virtualScreenStatus.shizukuPermissionGranted
+                                            ) {
+                                                viewModel.requestShizukuPermission()
+                                            }
+                                        },
+                                        modifier = Modifier.testTag("switch_background_screen")
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = virtualScreenStatus.summaryText,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = when {
+                                            virtualScreenStatus.virtualDisplayActive -> MaterialTheme.colorScheme.tertiary
+                                            !virtualScreenStatus.androidSupported || virtualScreenStatus.isRootModeWarning -> MaterialTheme.colorScheme.error
+                                            else -> MaterialTheme.colorScheme.primary
+                                        }
+                                    )
+                                    if (virtualScreenStatus.detailText.isNotBlank()) {
+                                        Text(
+                                            text = virtualScreenStatus.detailText,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (virtualScreenStatus.androidSupported) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (virtualScreenStatus.shizukuBinderAlive &&
+                                        !virtualScreenStatus.shizukuPermissionGranted
+                                    ) {
+                                        Button(
+                                            onClick = { viewModel.requestShizukuPermission() },
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("btn_request_shizuku_permission")
+                                        ) {
+                                            Text("Minta Izin Shizuku")
+                                        }
+                                    }
+                                    if (!virtualScreenStatus.virtualDisplayActive) {
+                                        OutlinedButton(
+                                            onClick = { viewModel.testStartVirtualScreen() },
+                                            enabled = virtualScreenStatus.shizukuBinderAlive &&
+                                                virtualScreenStatus.shizukuPermissionGranted &&
+                                                !isTestingVirtualScreen,
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("btn_test_start_vscreen")
+                                        ) {
+                                            if (isTestingVirtualScreen) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(16.dp),
+                                                    strokeWidth = 2.dp
+                                                )
+                                                Spacer(Modifier.size(6.dp))
+                                            }
+                                            Text("Uji nyalakan")
+                                        }
+                                    } else {
+                                        Button(
+                                            onClick = { viewModel.stopVirtualScreen() },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.error
+                                            ),
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("btn_stop_vscreen")
+                                        ) {
+                                            Text("Matikan layar latar")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1429,7 +1559,7 @@ fun PersonaAndPermissionsScreen(
                             .fillMaxWidth()
                             .testTag("btn_test_volume_shortcut")
                     ) {
-                        Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(ImageVector.vectorResource(R.drawable.ic_mic), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
                         Text("Uji Panggilan Suara \"Aku mendengarkanmu sekarang\"")
                     }
@@ -1458,7 +1588,7 @@ fun PersonaAndPermissionsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.HeadsetMic,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_headset_mic),
                                     contentDescription = "Mode Headset Active Sensing",
                                     tint = if (headsetStatus.isHeadsetModeActive) {
                                         MaterialTheme.colorScheme.primary
@@ -1552,7 +1682,7 @@ fun PersonaAndPermissionsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.TouchApp,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_touch_app),
                                     contentDescription = "Remap Tombol Headset",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
@@ -1586,7 +1716,7 @@ fun PersonaAndPermissionsScreen(
                                             .fillMaxWidth()
                                             .testTag("btn_start_button_record")
                                     ) {
-                                        Icon(Icons.Filled.FiberManualRecord, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Icon(ImageVector.vectorResource(R.drawable.ic_fiber_manual_record), contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.size(8.dp))
                                         Text("Rekam Tombol Headset / Fisik")
                                     }
@@ -1725,7 +1855,7 @@ fun PersonaAndPermissionsScreen(
                                                         .weight(1f)
                                                         .testTag("btn_save_button_remap")
                                                 ) {
-                                                    Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Icon(ImageVector.vectorResource(R.drawable.ic_save), contentDescription = null, modifier = Modifier.size(16.dp))
                                                     Spacer(Modifier.size(6.dp))
                                                     Text("Simpan & Gantikan Default")
                                                 }
@@ -1775,7 +1905,7 @@ fun PersonaAndPermissionsScreen(
                                         .fillMaxWidth()
                                         .testTag("btn_reset_button_remap")
                                 ) {
-                                    Icon(Icons.Filled.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(ImageVector.vectorResource(R.drawable.ic_restart_alt), contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.size(6.dp))
                                     Text("Kembalikan ke Tombol Default (Volume)")
                                 }
@@ -1931,7 +2061,7 @@ fun PersonaAndPermissionsScreen(
                                 .weight(1f)
                                 .testTag("btn_test_tts_voice")
                         ) {
-                            Icon(Icons.Filled.GraphicEq, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(ImageVector.vectorResource(R.drawable.ic_graphic_eq), contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.size(6.dp))
                             Text("Uji Suara")
                         }
@@ -1941,7 +2071,7 @@ fun PersonaAndPermissionsScreen(
                                 .weight(1f)
                                 .testTag("btn_install_tts_voices")
                         ) {
-                            Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(ImageVector.vectorResource(R.drawable.ic_open_in_new), contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.size(6.dp))
                             Text("Unduh Suara")
                         }
@@ -1984,7 +2114,7 @@ fun PersonaAndPermissionsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Hub,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_hub),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -2014,7 +2144,7 @@ fun PersonaAndPermissionsScreen(
                             selected = settings.executionSafetyMode == ExecutionSafetyMode.ASK_MODE,
                             onClick = { viewModel.setExecutionSafetyMode(ExecutionSafetyMode.ASK_MODE) },
                             leadingIcon = {
-                                Icon(Icons.Filled.Security, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(ImageVector.vectorResource(R.drawable.ic_security), contentDescription = null, modifier = Modifier.size(16.dp))
                             },
                             label = { Text("Ask Mode (Konfirmasi Sensitif)") },
                             modifier = Modifier.testTag("chip_safety_ask_mode")
@@ -2023,7 +2153,7 @@ fun PersonaAndPermissionsScreen(
                             selected = settings.executionSafetyMode == ExecutionSafetyMode.AUTONOMOUS,
                             onClick = { viewModel.setExecutionSafetyMode(ExecutionSafetyMode.AUTONOMOUS) },
                             leadingIcon = {
-                                Icon(Icons.Filled.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(ImageVector.vectorResource(R.drawable.ic_bolt), contentDescription = null, modifier = Modifier.size(16.dp))
                             },
                             label = { Text("Autonomous (Eksekusi Penuh)") },
                             modifier = Modifier.testTag("chip_safety_autonomous_mode")
@@ -2079,7 +2209,7 @@ fun PersonaAndPermissionsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.SystemUpdate,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_system_update),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -2153,7 +2283,6 @@ fun PersonaAndPermissionsScreen(
                             val msg = when (state) {
                                 is GitHubUpdateUiState.DiscoveringRepos -> state.message
                                 is GitHubUpdateUiState.Checking -> state.message
-                                else -> ""
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -2226,7 +2355,7 @@ fun PersonaAndPermissionsScreen(
                                                     .weight(1f)
                                                     .testTag("btn_install_github_apk")
                                             ) {
-                                                Icon(Icons.Filled.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Icon(ImageVector.vectorResource(R.drawable.ic_cloud_download), contentDescription = null, modifier = Modifier.size(18.dp))
                                                 Spacer(Modifier.size(6.dp))
                                                 Text("Unduh & Pasang")
                                             }
@@ -2236,7 +2365,7 @@ fun PersonaAndPermissionsScreen(
                                                 onClick = { viewModel.openGitHubReleaseInBrowser(rel.htmlUrl) },
                                                 modifier = Modifier.weight(1f)
                                             ) {
-                                                Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Icon(ImageVector.vectorResource(R.drawable.ic_open_in_new), contentDescription = null, modifier = Modifier.size(18.dp))
                                                 Spacer(Modifier.size(6.dp))
                                                 Text("Lihat Rilis")
                                             }
@@ -2327,16 +2456,6 @@ fun PersonaAndPermissionsScreen(
                                             Text("Info Aplikasi")
                                         }
                                     }
-                                    TextButton(
-                                        onClick = {
-                                            viewModel.retryPendingApkInstall(
-                                                release = state.release,
-                                                ignoreSignatureCheck = true
-                                            )
-                                        }
-                                    ) {
-                                        Text("Tetap Coba Pasang Langsung")
-                                    }
                                 }
                             }
                         }
@@ -2376,7 +2495,7 @@ fun PersonaAndPermissionsScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Save,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_save),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -2457,7 +2576,7 @@ fun PersonaAndPermissionsScreen(
                                 .testTag("btn_export_settings")
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.FileUpload,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_file_upload),
                                 contentDescription = "Ekspor pengaturan",
                                 modifier = Modifier.size(18.dp)
                             )
@@ -2479,7 +2598,7 @@ fun PersonaAndPermissionsScreen(
                                 .testTag("btn_import_settings")
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.FileDownload,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_file_download),
                                 contentDescription = "Impor pengaturan",
                                 modifier = Modifier.size(18.dp)
                             )
@@ -2571,7 +2690,7 @@ private fun PermissionRowItem(
                 Text(text = title, style = MaterialTheme.typography.bodyLarge)
             }
             Icon(
-                imageVector = if (granted) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+                imageVector = if (granted) Icons.Filled.CheckCircle else ImageVector.vectorResource(R.drawable.ic_radio_button_unchecked),
                 contentDescription = actionLabel,
                 tint = if (granted) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
             )

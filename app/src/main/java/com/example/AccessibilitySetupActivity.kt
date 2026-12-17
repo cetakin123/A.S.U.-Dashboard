@@ -26,9 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -50,9 +48,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -204,7 +204,7 @@ private fun AccessibilitySetupScreen(
                         .testTag("open_accessibility_settings_button")
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.AccessibilityNew,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_accessibility_new),
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
@@ -239,7 +239,7 @@ private fun AccessibilitySetupScreen(
                                 .testTag("open_restricted_app_info_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.LockOpen,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_lock_open),
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )

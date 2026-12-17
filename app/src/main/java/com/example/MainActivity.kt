@@ -17,15 +17,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.annotation.DrawableRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Face
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -50,6 +45,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -85,14 +81,40 @@ const val ROUTE_LIVE_FACE = "live_face"
 private enum class AndeeRoute(
     val route: String,
     val labelRes: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
+    val selectedIcon: ImageVector? = null,
+    val unselectedIcon: ImageVector? = null,
+    @DrawableRes val selectedIconRes: Int = 0,
+    @DrawableRes val unselectedIconRes: Int = 0,
     val testTag: String
 ) {
-    AGENT("agent", R.string.nav_agent, Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome, "tab_agent"),
-    PERSONA("persona", R.string.nav_persona, Icons.Filled.Face, Icons.Outlined.Face, "tab_persona"),
-    MEMORY("memory", R.string.nav_memory, Icons.Filled.Book, Icons.Outlined.Book, "tab_memory"),
-    ACTIVITY("activity", R.string.nav_activity, Icons.Filled.History, Icons.Outlined.History, "tab_activity")
+    AGENT(
+        route = "agent",
+        labelRes = R.string.nav_agent,
+        selectedIconRes = R.drawable.ic_auto_awesome,
+        unselectedIconRes = R.drawable.ic_auto_awesome_outlined,
+        testTag = "tab_agent"
+    ),
+    PERSONA(
+        route = "persona",
+        labelRes = R.string.nav_persona,
+        selectedIcon = Icons.Filled.Face,
+        unselectedIcon = Icons.Outlined.Face,
+        testTag = "tab_persona"
+    ),
+    MEMORY(
+        route = "memory",
+        labelRes = R.string.nav_memory,
+        selectedIconRes = R.drawable.ic_book,
+        unselectedIconRes = R.drawable.ic_book_outlined,
+        testTag = "tab_memory"
+    ),
+    ACTIVITY(
+        route = "activity",
+        labelRes = R.string.nav_activity,
+        selectedIconRes = R.drawable.ic_history,
+        unselectedIconRes = R.drawable.ic_history_outlined,
+        testTag = "tab_activity"
+    )
 }
 
 class MainActivity : ComponentActivity() {
@@ -425,7 +447,7 @@ private fun AndeeRootApp(
                             },
                             icon = {
                                 Icon(
-                                    imageVector = Icons.Filled.AutoAwesome,
+                                    painter = painterResource(R.drawable.ic_auto_awesome),
                                     contentDescription = "Kembali ke Visor A.S.U Live"
                                 )
                             },
@@ -446,10 +468,18 @@ private fun AndeeRootApp(
                                     }
                                 },
                                 icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = stringResource(dest.labelRes)
-                                    )
+                                    val vector = if (selected) dest.selectedIcon else dest.unselectedIcon
+                                    if (vector != null) {
+                                        Icon(
+                                            imageVector = vector,
+                                            contentDescription = stringResource(dest.labelRes)
+                                        )
+                                    } else {
+                                        Icon(
+                                            painter = painterResource(if (selected) dest.selectedIconRes else dest.unselectedIconRes),
+                                            contentDescription = stringResource(dest.labelRes)
+                                        )
+                                    }
                                 },
                                 label = { Text(stringResource(dest.labelRes)) },
                                 modifier = Modifier.testTag(dest.testTag)

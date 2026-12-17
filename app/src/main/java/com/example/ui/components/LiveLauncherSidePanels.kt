@@ -37,23 +37,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Reply
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BluetoothConnected
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloseFullscreen
-import androidx.compose.material.icons.filled.FiberManualRecord
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.OpenInFull
-import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -79,6 +65,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -162,7 +149,7 @@ internal fun LeftAppAccessPanel(
                     }
 
                     SidePanelSystemAppButton(
-                        icon = Icons.Filled.Navigation,
+                        icon = ImageVector.vectorResource(R.drawable.ic_navigation),
                         label = "Maps",
                         tint = Color(0xFF34D399),
                         compact = isCompactRail,
@@ -171,7 +158,7 @@ internal fun LeftAppAccessPanel(
                     )
 
                     SidePanelSystemAppButton(
-                        icon = Icons.Filled.MusicNote,
+                        icon = ImageVector.vectorResource(R.drawable.ic_music_note),
                         label = "Musik",
                         tint = Color(0xFF60A5FA),
                         compact = isCompactRail,
@@ -302,7 +289,9 @@ internal fun RightAppAccessPanel(
                     )
 
                     SidePanelSystemAppButton(
-                        icon = if (isRecordingSkill) Icons.Filled.Stop else Icons.Filled.FiberManualRecord,
+                        icon = ImageVector.vectorResource(
+                            if (isRecordingSkill) R.drawable.ic_stop else R.drawable.ic_fiber_manual_record
+                        ),
                         label = if (isRecordingSkill) "Simpan ($recordedStepsCount)" else "Rekam Skill",
                         tint = if (isRecordingSkill) Color(0xFFFB7185) else Color(0xFFFBBF24),
                         highlighted = isRecordingSkill,
@@ -312,7 +301,7 @@ internal fun RightAppAccessPanel(
                     )
 
                     SidePanelSystemAppButton(
-                        icon = Icons.Filled.Apps,
+                        icon = ImageVector.vectorResource(R.drawable.ic_apps),
                         label = "Semua App",
                         tint = Color(0xFF00E5FF),
                         compact = isCompactRail,
@@ -365,7 +354,7 @@ private fun CollapsedEdgeHandle(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Icon(
-                imageVector = Icons.Filled.Apps,
+                imageVector = ImageVector.vectorResource(R.drawable.ic_apps),
                 contentDescription = null,
                 tint = Color(0xFF00E5FF),
                 modifier = Modifier.size(16.dp)
@@ -549,7 +538,7 @@ private fun BtCompactNotifSection(
                         .testTag("btn_bt_read_notif")
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.VolumeUp,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_volume_up),
                         contentDescription = "Bacakan notifikasi HP",
                         tint = Color(0xFF38BDF8),
                         modifier = Modifier.size(18.dp)
@@ -562,7 +551,7 @@ private fun BtCompactNotifSection(
                         .testTag("btn_bt_reply_notif")
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Reply,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_reply),
                         contentDescription = "Balas notifikasi HP",
                         tint = Color(0xFFA855F7),
                         modifier = Modifier.size(18.dp)
@@ -579,7 +568,7 @@ private fun BtCompactNotifSection(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.BluetoothConnected,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_bluetooth_connected),
                         contentDescription = "Notif HP Bluetooth",
                         tint = if (btStatus.isPhoneConnected) Color(0xFF38BDF8) else Color.White.copy(alpha = 0.55f),
                         modifier = Modifier.size(14.dp)
@@ -613,7 +602,7 @@ private fun BtCompactNotifSection(
                             modifier = Modifier.padding(horizontal = 4.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.VolumeUp,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_volume_up),
                                 contentDescription = "Bacakan notifikasi HP",
                                 tint = Color(0xFF00E5FF),
                                 modifier = Modifier.size(15.dp)
@@ -638,7 +627,7 @@ private fun BtCompactNotifSection(
                             modifier = Modifier.padding(horizontal = 4.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Reply,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_reply),
                                 contentDescription = "Balas notifikasi HP",
                                 tint = Color(0xFFA855F7),
                                 modifier = Modifier.size(15.dp)
@@ -799,7 +788,9 @@ internal fun AllAppsDrawerOverlay(
                                             .size(48.dp)
                                     ) {
                                         Icon(
-                                            imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                                            imageVector = ImageVector.vectorResource(
+                                                if (isPinned) R.drawable.ic_push_pin else R.drawable.ic_push_pin_outlined
+                                            ),
                                             contentDescription = if (isPinned) "Lepas dari Panel" else "Sematkan ke Panel",
                                             tint = if (isPinned) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.45f),
                                             modifier = Modifier.size(16.dp)
@@ -1047,7 +1038,7 @@ internal fun LiveBottomMiniAimWindow(
                             .testTag("btn_live_camera_flip")
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Cameraswitch,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_cameraswitch),
                             contentDescription = stringResource(R.string.live_face_camera_flip_desc),
                             modifier = Modifier.size(18.dp)
                         )
@@ -1064,7 +1055,7 @@ internal fun LiveBottomMiniAimWindow(
                             .testTag("btn_live_camera_analyze")
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.AutoAwesome,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_auto_awesome),
                             contentDescription = stringResource(R.string.live_face_camera_analyze_desc),
                             modifier = Modifier.size(18.dp)
                         )
@@ -1081,11 +1072,9 @@ internal fun LiveBottomMiniAimWindow(
                             .testTag("btn_live_camera_swap")
                     ) {
                         Icon(
-                            imageVector = if (isCameraExpandedFull) {
-                                Icons.Filled.CloseFullscreen
-                            } else {
-                                Icons.Filled.OpenInFull
-                            },
+                            imageVector = ImageVector.vectorResource(
+                                if (isCameraExpandedFull) R.drawable.ic_close_fullscreen else R.drawable.ic_open_in_full
+                            ),
                             contentDescription = stringResource(R.string.live_face_camera_swap_desc),
                             modifier = Modifier.size(18.dp)
                         )

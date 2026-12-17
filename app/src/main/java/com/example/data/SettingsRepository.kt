@@ -86,7 +86,8 @@ data class AndeeSettings(
     val firstSetupCompleted: Boolean = false,
     val bankingSafeModeEnabled: Boolean = true,
     val gpsAutoLocationEnabled: Boolean = true,
-    val customSensitivePackages: String = ""
+    val customSensitivePackages: String = "",
+    val backgroundScreenEnabled: Boolean = false
 )
 
 class SettingsRepository(private val context: Context) {
@@ -152,6 +153,7 @@ class SettingsRepository(private val context: Context) {
         val BANKING_SAFE_MODE_ENABLED = booleanPreferencesKey("banking_safe_mode_enabled")
         val GPS_AUTO_LOCATION_ENABLED = booleanPreferencesKey("gps_auto_location_enabled")
         val CUSTOM_SENSITIVE_PACKAGES = stringPreferencesKey("custom_sensitive_packages")
+        val BACKGROUND_SCREEN_ENABLED = booleanPreferencesKey("background_screen_enabled")
     }
 
     val settingsFlow: Flow<AndeeSettings> = context.andeeDataStore.data
@@ -235,7 +237,8 @@ class SettingsRepository(private val context: Context) {
             firstSetupCompleted = prefs[Keys.FIRST_SETUP_COMPLETED] ?: false,
             bankingSafeModeEnabled = prefs[Keys.BANKING_SAFE_MODE_ENABLED] ?: true,
             gpsAutoLocationEnabled = prefs[Keys.GPS_AUTO_LOCATION_ENABLED] ?: true,
-            customSensitivePackages = prefs[Keys.CUSTOM_SENSITIVE_PACKAGES] ?: ""
+            customSensitivePackages = prefs[Keys.CUSTOM_SENSITIVE_PACKAGES] ?: "",
+            backgroundScreenEnabled = prefs[Keys.BACKGROUND_SCREEN_ENABLED] ?: false
         )
     }
 
@@ -758,6 +761,10 @@ class SettingsRepository(private val context: Context) {
         context.andeeDataStore.edit { it[Keys.CUSTOM_SENSITIVE_PACKAGES] = rawPackages.trim().take(1500) }
     }
 
+    suspend fun setBackgroundScreenEnabled(enabled: Boolean) {
+        context.andeeDataStore.edit { it[Keys.BACKGROUND_SCREEN_ENABLED] = enabled }
+    }
+
     suspend fun importSettings(
         imported: AndeeSettings,
         importedIncludesSensitiveTokens: Boolean
@@ -829,6 +836,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.BANKING_SAFE_MODE_ENABLED] = imported.bankingSafeModeEnabled
             prefs[Keys.GPS_AUTO_LOCATION_ENABLED] = imported.gpsAutoLocationEnabled
             prefs[Keys.CUSTOM_SENSITIVE_PACKAGES] = imported.customSensitivePackages.trim().take(1500)
+            prefs[Keys.BACKGROUND_SCREEN_ENABLED] = imported.backgroundScreenEnabled
         }
     }
 }

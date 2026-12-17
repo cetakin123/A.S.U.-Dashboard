@@ -8,6 +8,10 @@ import com.example.core.ToolExecutionResult
 import com.example.core.TurnTrigger
 import com.example.data.AndeeRepository
 import com.example.data.AndeeSettings
+import com.example.device.vscreen.SwitchScreenMode
+import com.example.device.vscreen.VirtualScreenManager
+import com.example.device.vscreen.VirtualScreenPolicy
+import java.net.URLEncoder
 
 /**
  * Mirrors kuafuai/andee's DeviceCommsController:
@@ -43,7 +47,8 @@ class DeviceCommsController(
     },
     private val onSyncGpsLocation: suspend () -> Result<GpsLocationSyncResult> = {
         DeviceLocationSyncHelper.detectCurrentLocation(context)
-    }
+    },
+    private val virtualScreenManager: VirtualScreenManager? = null
 ) {
     /**
      * AI boleh merujuk elemen dengan nomor dari snapshot: `index="12"`, `query="#12"`, atau `[12]`.
@@ -326,7 +331,12 @@ class DeviceCommsController(
 
             "global_action" -> ensureAccessibility { service ->
                 val action = call.arguments["action"].orEmpty()
-                if (service.performNavAction(action)) {
+                val vDisplay = virtualScreenManager?.activeDisplayIdForAgent()
+                if (vDisplay != null && action.trim().lowercase() in setOf("home", "recents", "all_apps")) {
+                    ToolExecutionResult.Failure(
+                        "Di layar latar belakang (#$vDisplay) tidak ada launcher/home/recents — hanya tombol 'back' yang berlaku. Gunakan open_app/open_url atau switch_screen(mode='main')."
+                    )
+                } else if (service.performNavAction(action)) {
                     ToolExecutionResult.Success("Aksi sistem '$action' berhasil dijalankan.")
                 } else {
                     ToolExecutionResult.Failure("Aksi sistem '$action' tidak dikenali atau gagal.")
@@ -365,9 +375,26 @@ class DeviceCommsController(
                     ToolExecutionResult.Failure("Nama aplikasi wajib diisi.")
                 } else {
                     val launchContext = AndeeAccessibilityService.instance ?: context
+                    val activeVirtualId = virtualScreenManager?.activeDisplayIdForAgent()
+                    if (activeVirtualId != null) {
+                        val match = AppLauncherHelper.resolveLauncherComponent(launchContext, appName)
+                        if (match != null && virtualScreenManager.launchComponent(
+                                match.component.packageName,
+                                match.component.className
+                            )
+                        ) {
+                            return ToolExecutionResult.Success(
+                                "Membuka aplikasi '${match.label}' (${match.component.packageName}) di layar latar belakang (#$activeVirtualId)."
+                            )
+                        }
+                        virtualScreenManager.switchToMain()
+                    }
                     val launchResult = AppLauncherHelper.launchApp(launchContext, appName)
                     if (launchResult.launched) {
-                        ToolExecutionResult.Success(launchResult.detail)
+                        val fallbackPrefix = if (activeVirtualId != null) {
+                            "(Layar latar tidak dapat membuka '$appName'; dialihkan ke layar utama) "
+                        } else ""
+                        ToolExecutionResult.Success("$fallbackPrefix${launchResult.detail}")
                     } else {
                         ToolExecutionResult.Failure(launchResult.detail)
                     }
@@ -407,6 +434,15 @@ class DeviceCommsController(
                     ToolExecutionResult.Failure("URL tujuan wajib diisi.")
                 } else {
                     val launchContext = AndeeAccessibilityService.instance ?: context
+                    val activeVirtualId = virtualScreenManager?.activeDisplayIdForAgent()
+                    if (activeVirtualId != null) {
+                        val normalizedUrl = WebBrowserTool.normalizeWebUrl(url)
+                        if (virtualScreenManager.launchUri(normalizedUrl)) {
+                            return ToolExecutionResult.Success(
+                                "Membuka tautan '$url' di layar latar belakang (#$activeVirtualId)."
+                            )
+                        }
+                    }
                     if (WebBrowserTool.openUrlInBrowser(launchContext, url)) {
                         ToolExecutionResult.Success("Membuka tautan '$url' di browser.")
                     } else {
@@ -425,6 +461,16 @@ class DeviceCommsController(
                     ?: ""
                 val autoPlay = call.arguments["auto_play"]?.equals("false", ignoreCase = true) != true
                 val execContext = AndeeAccessibilityService.instance ?: context
+                val activeVirtualId = virtualScreenManager?.activeDisplayIdForAgent()
+                if (activeVirtualId != null && query.isNotBlank()) {
+                    val encoded = URLEncoder.encode(query.trim(), "UTF-8")
+                    val searchUrl = "https://www.youtube.com/results?search_query=$encoded"
+                    if (virtualScreenManager.launchUri(searchUrl)) {
+                        return ToolExecutionResult.Success(
+                            "Membuka hasil pencarian '$query' di YouTube pada layar latar belakang (#$activeVirtualId). Ketuk video hasil teratas untuk memutarnya."
+                        )
+                    }
+                }
                 SmartAppActionsHelper.playYouTube(execContext, query, autoPlay)
             }
 
@@ -437,6 +483,16 @@ class DeviceCommsController(
                     ?: ""
                 val autoInstall = call.arguments["auto_install"]?.equals("false", ignoreCase = true) != true
                 val execContext = AndeeAccessibilityService.instance ?: context
+                val activeVirtualId = virtualScreenManager?.activeDisplayIdForAgent()
+                if (activeVirtualId != null && appName.isNotBlank()) {
+                    val encoded = URLEncoder.encode(appName.trim(), "UTF-8")
+                    val storeUrl = "https://play.google.com/store/search?q=$encoded&c=apps"
+                    if (virtualScreenManager.launchUri(storeUrl)) {
+                        return ToolExecutionResult.Success(
+                            "Membuka halaman Play Store untuk '$appName' di layar latar belakang (#$activeVirtualId)."
+                        )
+                    }
+                }
                 SmartAppActionsHelper.installFromPlayStore(execContext, appName, autoInstall)
             }
 
@@ -447,6 +503,23 @@ class DeviceCommsController(
                     ?: call.arguments.values.firstOrNull()
                     ?: ""
                 val execContext = AndeeAccessibilityService.instance ?: context
+                val activeVirtualId = virtualScreenManager?.activeDisplayIdForAgent()
+                if (activeVirtualId != null && query.isNotBlank()) {
+                    val clean = query.trim()
+                    val looksLikeUrl = clean.startsWith("http://", ignoreCase = true) ||
+                        clean.startsWith("https://", ignoreCase = true) ||
+                        (!clean.contains(" ") && clean.contains(".") && clean.length >= 4)
+                    val targetUrl = if (looksLikeUrl) {
+                        WebBrowserTool.normalizeWebUrl(clean)
+                    } else {
+                        "https://www.google.com/search?q=${URLEncoder.encode(clean, "UTF-8")}"
+                    }
+                    if (virtualScreenManager.launchUri(targetUrl)) {
+                        return ToolExecutionResult.Success(
+                            "Membuka '$clean' di browser layar latar belakang (#$activeVirtualId)."
+                        )
+                    }
+                }
                 SmartAppActionsHelper.openBrowserAndSearch(execContext, query)
             }
 
@@ -767,6 +840,50 @@ class DeviceCommsController(
                             ToolExecutionResult.Failure(err.localizedMessage ?: "Gagal menyimpan kode pos '$postal'.")
                         }
                     )
+                }
+            }
+
+            "switch_screen" -> {
+                val modeRaw = call.arguments["mode"]
+                    ?: call.arguments["target"]
+                    ?: call.arguments.values.firstOrNull()
+                when (VirtualScreenPolicy.parseSwitchScreenMode(modeRaw)) {
+                    SwitchScreenMode.BACKGROUND -> {
+                        val mgr = virtualScreenManager
+                        if (mgr == null) {
+                            ToolExecutionResult.Success(
+                                "Layar latar belakang belum tersedia pada komponen ini; kontrol otomatis dilanjutkan di layar utama."
+                            )
+                        } else {
+                            mgr.switchToBackground().fold(
+                                onSuccess = { displayId ->
+                                    ToolExecutionResult.Success(
+                                        "Beralih ke layar latar belakang (#$displayId). Aplikasi yang dibuka sekarang berjalan tersembunyi tanpa mengganggu layar utama."
+                                    )
+                                },
+                                onFailure = { err ->
+                                    ToolExecutionResult.Success(
+                                        "Layar latar belakang belum tersedia (${err.message ?: "Shizuku belum siap"}). Kontrol otomatis dilanjutkan di layar utama tanpa error."
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    SwitchScreenMode.MAIN -> {
+                        virtualScreenManager?.switchToMain()
+                        ToolExecutionResult.Success(
+                            "Kontrol dialihkan kembali ke layar utama. Layar latar belakang tetap aktif bila aplikasi masih terbuka."
+                        )
+                    }
+                    SwitchScreenMode.CLOSE -> {
+                        virtualScreenManager?.closeVirtualDisplay()
+                        ToolExecutionResult.Success(
+                            "Layar latar belakang ditutup dan kontrol kembali ke layar utama."
+                        )
+                    }
+                    null -> {
+                        ToolExecutionResult.Failure("Parameter 'mode' untuk switch_screen harus 'background', 'main', atau 'close'.")
+                    }
                 }
             }
 

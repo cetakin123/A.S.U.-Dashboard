@@ -64,7 +64,6 @@ object VaultCrypto {
             cipher.init(Cipher.ENCRYPT_MODE, regenerated)
             regenerated
         }
-        if (key == null) error("Vault key unavailable")
         val encryptedBytes = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
         val ivBase64 = Base64.encodeToString(cipher.iv, Base64.NO_WRAP)
         val cipherBase64 = Base64.encodeToString(encryptedBytes, Base64.NO_WRAP)

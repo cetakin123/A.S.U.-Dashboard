@@ -22,21 +22,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -64,12 +57,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.data.AgentSkillEntity
 import com.example.data.MemoryNoteEntity
 import com.example.device.InstalledAppInfo
@@ -122,7 +118,7 @@ fun MemoryAndVaultScreen(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
-                icon = { Icon(Icons.Filled.Book, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                icon = { Icon(ImageVector.vectorResource(R.drawable.ic_book), contentDescription = null, modifier = Modifier.size(16.dp)) },
                 modifier = Modifier.testTag("tab_segment_notebook")
             ) {
                 Text("Notebook (${memories.size})", maxLines = 1)
@@ -131,7 +127,7 @@ fun MemoryAndVaultScreen(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
-                icon = { Icon(Icons.Filled.Bolt, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                icon = { Icon(ImageVector.vectorResource(R.drawable.ic_bolt), contentDescription = null, modifier = Modifier.size(16.dp)) },
                 modifier = Modifier.testTag("tab_segment_skills")
             ) {
                 Text("Skills (${skills.size})", maxLines = 1)
@@ -160,7 +156,7 @@ fun MemoryAndVaultScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.AutoAwesome,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_auto_awesome),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -211,7 +207,7 @@ fun MemoryAndVaultScreen(
 
             if (memories.isEmpty()) {
                 EmptyVaultOrNoteState(
-                    icon = Icons.Filled.Book,
+                    icon = ImageVector.vectorResource(R.drawable.ic_book),
                     title = "Notebook Lokal Kosong",
                     subtitle = "Simpan preferensi, kontak, atau referensi di sini. A.S.U juga akan belajar otomatis dan selalu merujuk catatan ini."
                 )
@@ -265,7 +261,7 @@ fun MemoryAndVaultScreen(
                                         .testTag("btn_pin_memory_${note.id}")
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.PushPin,
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_push_pin),
                                         contentDescription = "Sematkan catatan",
                                         tint = if (note.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -315,7 +311,7 @@ fun MemoryAndVaultScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Bolt,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_bolt),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -367,7 +363,7 @@ fun MemoryAndVaultScreen(
 
             if (skills.isEmpty()) {
                 EmptyVaultOrNoteState(
-                    icon = Icons.Filled.Bolt,
+                    icon = ImageVector.vectorResource(R.drawable.ic_bolt),
                     title = "Belum Ada Skill Otomasi",
                     subtitle = "Tambahkan skill dengan memilih aplikasi target atau jalankan tugas multi-langkah agar terekam otomatis."
                 )
@@ -448,7 +444,7 @@ fun MemoryAndVaultScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Filled.Apps,
+                                                imageVector = ImageVector.vectorResource(R.drawable.ic_apps),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(16.dp),
                                                 tint = MaterialTheme.colorScheme.primary
@@ -493,7 +489,7 @@ fun MemoryAndVaultScreen(
                                                 .testTag("btn_open_skill_app_${skill.id}")
                                         ) {
                                             Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                                imageVector = ImageVector.vectorResource(R.drawable.ic_open_in_new),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(16.dp)
                                             )
@@ -546,7 +542,7 @@ fun MemoryAndVaultScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Shield,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_shield),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -889,7 +885,7 @@ private fun SkillEditorDialog(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Apps,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_apps),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -937,7 +933,7 @@ private fun SkillEditorDialog(
                                     .defaultMinSize(minHeight = 48.dp)
                                     .testTag("btn_pick_target_app")
                             ) {
-                                Icon(Icons.Filled.Apps, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(ImageVector.vectorResource(R.drawable.ic_apps), contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.size(6.dp))
                                 Text("Pilih Aplikasi")
                             }
@@ -949,7 +945,7 @@ private fun SkillEditorDialog(
                                         .testTag("btn_test_open_target_app")
                                 ) {
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_open_in_new),
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -1112,7 +1108,7 @@ private fun TargetAppPickerDialog(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Apps,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_apps),
                                     contentDescription = null,
                                     tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )

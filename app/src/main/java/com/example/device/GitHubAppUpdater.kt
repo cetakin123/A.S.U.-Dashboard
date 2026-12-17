@@ -39,7 +39,8 @@ data class GitHubReleaseInfo(
     val apkApiAssetUrl: String?,
     val apkSizeBytes: Long,
     val isUpdateAvailable: Boolean,
-    val remoteVersionCode: Long? = null
+    val remoteVersionCode: Long? = null,
+    val apkSha256: String? = null
 )
 
 sealed interface ApkInstallOutcome {
@@ -141,6 +142,7 @@ object GitHubAppUpdater {
         installedCerts: Set<String>,
         archiveCerts: Set<String>
     ): Boolean {
+        if (installedCerts.isNotEmpty() && archiveCerts.isEmpty()) return true
         if (installedCerts.isEmpty() || archiveCerts.isEmpty()) return false
         return installedCerts.intersect(archiveCerts).isEmpty()
     }
@@ -148,6 +150,58 @@ object GitHubAppUpdater {
     fun isVersionDowngrade(installedVersionCode: Long, archiveVersionCode: Long): Boolean {
         if (installedVersionCode <= 0L || archiveVersionCode <= 0L) return false
         return archiveVersionCode < installedVersionCode
+    }
+
+    fun parseSha256FromRelease(
+        assetDigest: String?,
+        releaseNotes: String,
+        apkName: String? = null
+    ): String? {
+        val digestCandidate = assetDigest
+            ?.trim()
+            ?.removePrefix("sha256:")
+            ?.removePrefix("SHA256:")
+            ?.trim()
+        if (!digestCandidate.isNullOrBlank() && Regex("^[0-9a-fA-F]{64}$").matches(digestCandidate)) {
+            return digestCandidate.lowercase()
+        }
+        if (releaseNotes.isNotBlank()) {
+            val explicitMatch = Regex(
+                """(?:APK\s+SHA-?256|SHA-?256)\s*[:=]\s*([0-9a-fA-F]{64})""",
+                RegexOption.IGNORE_CASE
+            ).find(releaseNotes)?.groupValues?.getOrNull(1)
+            if (!explicitMatch.isNullOrBlank()) {
+                return explicitMatch.lowercase()
+            }
+            if (!apkName.isNullOrBlank()) {
+                val fileMatch = Regex(
+                    """([0-9a-fA-F]{64})\s+\*?${Regex.escape(apkName)}""",
+                    RegexOption.IGNORE_CASE
+                ).find(releaseNotes)?.groupValues?.getOrNull(1)
+                if (!fileMatch.isNullOrBlank()) {
+                    return fileMatch.lowercase()
+                }
+            }
+        }
+        return null
+    }
+
+    fun matchesExpectedSha256(actualHex: String, expectedHex: String?): Boolean {
+        val expected = expectedHex?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return true
+        return actualHex.trim().lowercase() == expected
+    }
+
+    private fun computeFileSha256Hex(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(16 * 1024)
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                digest.update(buf, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun extractVersionSegments(raw: String): List<Int> {
@@ -287,16 +341,50 @@ object GitHubAppUpdater {
             var apkBrowserUrl: String? = null
             var apkApiUrl: String? = null
             var apkSize = 0L
+            var apkAssetDigest: String? = null
+            var shaAssetUrl: String? = null
             for (i in 0 until assets.length()) {
                 val asset = assets.getJSONObject(i)
                 val name = asset.optString("name")
-                if (name.endsWith(".apk", ignoreCase = true)) {
+                if (apkName == null && name.endsWith(".apk", ignoreCase = true)) {
                     apkName = name
                     apkBrowserUrl = asset.optString("browser_download_url")
                     apkApiUrl = asset.optString("url")
                     apkSize = asset.optLong("size", 0L)
-                    break
+                    apkAssetDigest = asset.optString("digest").takeIf { it.isNotBlank() && it != "null" }
+                } else if (shaAssetUrl == null &&
+                    (name.endsWith(".sha256", ignoreCase = true) ||
+                        name.endsWith(".sha256.txt", ignoreCase = true) ||
+                        name.equals("SHA256SUMS", ignoreCase = true))
+                ) {
+                    shaAssetUrl = if (token.isNotBlank()) {
+                        asset.optString("url").takeIf { it.isNotBlank() }
+                    } else {
+                        asset.optString("browser_download_url").takeIf { it.isNotBlank() }
+                    }
                 }
+            }
+
+            var resolvedSha256 = parseSha256FromRelease(
+                assetDigest = apkAssetDigest,
+                releaseNotes = releaseNotes,
+                apkName = apkName
+            )
+            if (resolvedSha256 == null && !shaAssetUrl.isNullOrBlank()) {
+                resolvedSha256 = runCatching {
+                    val reqBuilder = Request.Builder()
+                        .url(shaAssetUrl)
+                        .header("User-Agent", "ASU-Android-Agent")
+                    if (token.isNotBlank()) {
+                        reqBuilder.header("Accept", "application/octet-stream")
+                        reqBuilder.header("Authorization", "Bearer ${token.trim()}")
+                    }
+                    httpClient.newCall(reqBuilder.build()).execute().use { resp ->
+                        if (!resp.isSuccessful) return@use null
+                        val content = resp.body?.string().orEmpty().take(4096)
+                        Regex("""\b([0-9a-fA-F]{64})\b""").find(content)?.groupValues?.getOrNull(1)?.lowercase()
+                    }
+                }.getOrNull()
             }
 
             GitHubReleaseInfo(
@@ -316,7 +404,8 @@ object GitHubAppUpdater {
                     remoteVersionCode = remoteVersionCode,
                     localVersionCode = localVersionCode
                 ),
-                remoteVersionCode = remoteVersionCode
+                remoteVersionCode = remoteVersionCode,
+                apkSha256 = resolvedSha256
             )
         }
     }
@@ -379,7 +468,12 @@ object GitHubAppUpdater {
             }
             onProgress(100)
 
-            validateDownloadedApk(context, apkFile, release.apkSizeBytes)
+            validateDownloadedApk(
+                context = context,
+                apkFile = apkFile,
+                expectedSizeBytes = release.apkSizeBytes,
+                expectedSha256 = release.apkSha256
+            )
 
             withContext(Dispatchers.Main) {
                 launchApkInstaller(context, apkFile, ignoreSignatureCheck = false)
@@ -387,14 +481,29 @@ object GitHubAppUpdater {
         }
     }
 
-    private fun validateDownloadedApk(context: Context, apkFile: File, expectedSizeBytes: Long) {
+    private fun validateDownloadedApk(
+        context: Context,
+        apkFile: File,
+        expectedSizeBytes: Long,
+        expectedSha256: String?
+    ) {
         if (!apkFile.exists() || apkFile.length() < 100_000L) {
             throw IllegalStateException("File APK yang diunduh tidak valid atau terpotong.")
         }
         if (expectedSizeBytes > 0L && apkFile.length() != expectedSizeBytes) {
+            apkFile.delete()
             throw IllegalStateException(
                 "Ukuran APK terpotong (${apkFile.length()} / $expectedSizeBytes byte). Coba unduh ulang."
             )
+        }
+        if (!expectedSha256.isNullOrBlank()) {
+            val actualSha256 = computeFileSha256Hex(apkFile)
+            if (!matchesExpectedSha256(actualSha256, expectedSha256)) {
+                apkFile.delete()
+                throw IllegalStateException(
+                    "Checksum SHA-256 APK tidak cocok dengan rilis GitHub; file dihapus demi keamanan."
+                )
+            }
         }
         val pm = context.packageManager
         val flags = signingPackageInfoFlags()
@@ -402,9 +511,15 @@ object GitHubAppUpdater {
             ?: throw IllegalStateException("File yang diunduh bukan paket APK Android yang valid (cek koneksi atau token GitHub).")
 
         if (archiveInfo.packageName != context.packageName) {
+            apkFile.delete()
             throw IllegalStateException(
                 "ID paket APK (${archiveInfo.packageName}) tidak cocok dengan aplikasi ini (${context.packageName})."
             )
+        }
+
+        if (extractCertSha256Set(archiveInfo).isEmpty()) {
+            apkFile.delete()
+            throw IllegalStateException("File APK yang diunduh tidak memiliki tanda tangan digital yang valid.")
         }
 
         val installedInfo = getInstalledPackageInfo(pm, context.packageName, 0)

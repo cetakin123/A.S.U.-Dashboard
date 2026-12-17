@@ -241,6 +241,14 @@ object ToolSchemas {
             isPrivateLocalOnly = true
         ),
         ToolSpec(
+            name = "switch_screen",
+            description = "Mengalihkan kontrol ke layar latar belakang (virtual) agar tidak mengganggu layar utama pengguna, kembali ke layar utama, atau menutup layar latar belakang.",
+            parameters = mapOf(
+                "mode" to "background | main | close"
+            ),
+            isPrivateLocalOnly = true
+        ),
+        ToolSpec(
             name = "speak",
             description = "Mengucapkan pesan suara ke pengguna lewat TTS.",
             parameters = mapOf("message" to "Kalimat yang diucapkan")

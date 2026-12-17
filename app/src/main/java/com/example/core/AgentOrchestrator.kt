@@ -1399,7 +1399,8 @@ class AgentOrchestrator(
             "open_app", "play_youtube", "playstore_install", "browser_search", "open_url",
             "tap_node", "tap_xy", "long_press", "drag_drop", "drag_node", "swipe",
             "type_text", "fill_secret", "scroll", "scroll_and_tap", "tap_first_result",
-            "wait_and_read", "global_action", "system_control", "ask_user_confirmation"
+            "wait_and_read", "global_action", "system_control", "ask_user_confirmation",
+            "switch_screen"
         )
 
         try {
@@ -1696,12 +1697,13 @@ class AgentOrchestrator(
                 // Aksi yang memang wajar membuat aplikasi aktif berganti.
                 val appSwitchingTools = setOf(
                     "open_app", "open_url", "browser_search", "play_youtube", "playstore_install",
-                    "global_action", "tap_first_result"
+                    "global_action", "tap_first_result", "switch_screen"
                 )
                 val screenChangingTools = setOf(
                     "tap_node", "tap_xy", "long_press", "tap_first_result", "scroll_and_tap",
                     "scroll", "swipe", "drag_drop", "drag_node", "global_action",
-                    "open_app", "open_url", "browser_search", "play_youtube", "playstore_install"
+                    "open_app", "open_url", "browser_search", "play_youtube", "playstore_install",
+                    "switch_screen"
                 )
 
                 for ((callIndex, rawCall) in decision.toolCalls.withIndex()) {
@@ -1796,6 +1798,7 @@ class AgentOrchestrator(
                     val actionMarker = effectSvc?.uiChangeMarker()
                     val pkgBefore = effectSvc?.currentActivePackage().orEmpty()
 
+                    runCatching { AndeeRuntime.virtualScreenManager.touchActivity() }
                     val result = comms.executeTool(call, trigger)
 
                     executedAnyToolInStep = true
@@ -2563,6 +2566,12 @@ class AgentOrchestrator(
             "drag_drop", "drag_node" -> "Menyeret elemen layar..."
             "scroll", "scroll_and_tap" -> "Menggulir layar..."
             "system_control" -> "Mengatur sistem: $target"
+            "switch_screen" -> when (call.arguments["mode"]?.lowercase()) {
+                "background" -> "Beralih ke layar latar belakang"
+                "main" -> "Kembali ke layar utama"
+                "close" -> "Menutup layar latar belakang"
+                else -> "Mengatur target layar"
+            }
             else -> "Menjalankan ${call.toolName}..."
         }
     }

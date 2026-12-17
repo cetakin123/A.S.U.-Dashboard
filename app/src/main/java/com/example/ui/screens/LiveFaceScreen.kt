@@ -44,24 +44,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.BluetoothConnected
-import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Keyboard
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.RemoveRedEye
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.VideocamOff
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
@@ -89,11 +74,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -543,11 +530,13 @@ fun LiveFaceScreen(
                                 color = Color.White.copy(alpha = 0.85f)
                             )
                             Icon(
-                                imageVector = if (bluetoothPhoneStatus.isPhoneConnected) {
-                                    Icons.Filled.BluetoothConnected
-                                } else {
-                                    Icons.Filled.BluetoothDisabled
-                                },
+                                imageVector = ImageVector.vectorResource(
+                                    if (bluetoothPhoneStatus.isPhoneConnected) {
+                                        R.drawable.ic_bluetooth_connected
+                                    } else {
+                                        R.drawable.ic_bluetooth_disabled
+                                    }
+                                ),
                                 contentDescription = "Status Bluetooth HP",
                                 tint = if (bluetoothPhoneStatus.isPhoneConnected) {
                                     Color(0xFF38BDF8)
@@ -581,7 +570,7 @@ fun LiveFaceScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.RecordVoiceOver,
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_record_voice_over),
                                         contentDescription = stringResource(R.string.live_face_voice_picker_desc),
                                         tint = Color(0xFFA855F7),
                                         modifier = Modifier.size(16.dp)
@@ -642,7 +631,7 @@ fun LiveFaceScreen(
                                 .testTag("btn_live_palette")
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Palette,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_palette),
                                 contentDescription = stringResource(R.string.live_face_palette_desc)
                             )
                         }
@@ -659,7 +648,7 @@ fun LiveFaceScreen(
                                 .testTag("btn_live_autogaze")
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.RemoveRedEye,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_visibility),
                                 contentDescription = stringResource(R.string.live_face_autogaze_desc)
                             )
                         }
@@ -680,7 +669,7 @@ fun LiveFaceScreen(
                                 .testTag("btn_live_toggle_hud")
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.VisibilityOff,
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_visibility_off),
                                 contentDescription = stringResource(R.string.live_face_toggle_hud_desc)
                             )
                         }
@@ -702,7 +691,7 @@ fun LiveFaceScreen(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Dashboard,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_dashboard),
                                     contentDescription = stringResource(R.string.live_open_dashboard_desc),
                                     tint = Color(0xFF00E5FF),
                                     modifier = Modifier.size(16.dp)
@@ -728,7 +717,7 @@ fun LiveFaceScreen(
                                     .testTag("btn_exit_live_face")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.FullscreenExit,
+                                    imageVector = ImageVector.vectorResource(R.drawable.ic_fullscreen_exit),
                                     contentDescription = stringResource(R.string.live_face_exit_desc)
                                 )
                             }
@@ -949,7 +938,7 @@ fun LiveFaceScreen(
                                         .testTag("btn_live_keyboard")
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.Keyboard,
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_keyboard),
                                         contentDescription = "Ketik pesan ke A.S.U Live"
                                     )
                                 }
@@ -973,11 +962,13 @@ fun LiveFaceScreen(
                                         .testTag("btn_live_camera")
                                 ) {
                                     Icon(
-                                        imageVector = if (liveState.isCameraEnabled) {
-                                            Icons.Filled.Videocam
-                                        } else {
-                                            Icons.Filled.VideocamOff
-                                        },
+                                        imageVector = ImageVector.vectorResource(
+                                            if (liveState.isCameraEnabled) {
+                                                R.drawable.ic_videocam
+                                            } else {
+                                                R.drawable.ic_videocam_off
+                                            }
+                                        ),
                                         contentDescription = if (liveState.isCameraEnabled) {
                                             stringResource(R.string.live_face_camera_on_desc)
                                         } else {
@@ -1016,11 +1007,13 @@ fun LiveFaceScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Icon(
-                                            imageVector = when {
-                                                liveState.connectionState == GeminiLiveConnectionState.CONNECTING -> Icons.Filled.GraphicEq
-                                                isSessionActive -> Icons.Filled.Stop
-                                                else -> Icons.Filled.Mic
-                                            },
+                                            imageVector = ImageVector.vectorResource(
+                                                when {
+                                                    liveState.connectionState == GeminiLiveConnectionState.CONNECTING -> R.drawable.ic_graphic_eq
+                                                    isSessionActive -> R.drawable.ic_stop
+                                                    else -> R.drawable.ic_mic
+                                                }
+                                            ),
                                             contentDescription = stringResource(R.string.live_face_primary_action_desc),
                                             tint = Color.Black,
                                             modifier = Modifier.size(19.dp)
@@ -1054,7 +1047,9 @@ fun LiveFaceScreen(
                                         .testTag("btn_live_mute")
                                 ) {
                                     Icon(
-                                        imageVector = if (liveState.isMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
+                                        imageVector = ImageVector.vectorResource(
+                                            if (liveState.isMuted) R.drawable.ic_mic_off else R.drawable.ic_mic
+                                        ),
                                         contentDescription = if (liveState.isMuted) {
                                             stringResource(R.string.live_face_unmute_desc)
                                         } else {

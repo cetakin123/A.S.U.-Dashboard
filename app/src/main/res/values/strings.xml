@@ -35,4 +35,6 @@
     <string name="live_open_dashboard_desc">Buka Dashboard A.S.U</string>
     <string name="banking_safe_mode_title">Mode Aman Perbankan &amp; Anti-Bentrok</string>
     <string name="gps_location_title">Referensi Waktu &amp; Lokasi Otomatis (GPS)</string>
+    <string name="background_screen_title">Layar Latar Belakang (Shizuku)</string>
+    <string name="background_screen_desc">Jalankan tugas agen di layar virtual tersembunyi tanpa mengganggu layar utama (butuh Android 11+ &amp; Shizuku).</string>
 </resources>

@@ -25,6 +25,8 @@ import com.example.device.GitHubAppUpdater
 import com.example.device.SensitiveAppGuard
 import com.example.device.TimeLocationReferenceHelper
 import com.example.device.VoiceEngine
+import com.example.device.vscreen.SwitchScreenMode
+import com.example.device.vscreen.VirtualScreenPolicy
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import org.junit.Assert.assertEquals
@@ -61,6 +63,7 @@ class ExampleUnitTest {
         assertFalse(hubTools.contains("schedule_task"))
         assertFalse(hubTools.contains("set_location_postal_code"))
         assertFalse(hubTools.contains("switch_screen"))
+        assertTrue(ToolSchemas.allTools.any { it.name == "switch_screen" })
         assertTrue(hubTools.contains("tap_node"))
         assertTrue(hubTools.contains("long_press"))
         assertTrue(hubTools.contains("drag_drop"))
@@ -1512,7 +1515,8 @@ class ExampleUnitTest {
             firstSetupCompleted = true,
             bankingSafeModeEnabled = false,
             gpsAutoLocationEnabled = true,
-            customSensitivePackages = "com.custom.bank,id.finance.app"
+            customSensitivePackages = "com.custom.bank,id.finance.app",
+            backgroundScreenEnabled = true
         )
         val json = SettingsBackupCodec.encodeToJson(original)
         val decoded = SettingsBackupCodec.decodeFromJson(json).getOrThrow()
@@ -1520,6 +1524,7 @@ class ExampleUnitTest {
         assertFalse(decoded.settings.bankingSafeModeEnabled)
         assertTrue(decoded.settings.gpsAutoLocationEnabled)
         assertEquals("com.custom.bank,id.finance.app", decoded.settings.customSensitivePackages)
+        assertTrue(decoded.settings.backgroundScreenEnabled)
     }
 
     @Test
@@ -1606,7 +1611,125 @@ class ExampleUnitTest {
         assertEquals("shimmer", com.example.core.mapGeminiVoiceToOpenAiVoice("Aoede"))
         assertEquals("echo", com.example.core.mapGeminiVoiceToOpenAiVoice("Puck"))
     }
+
+    @Test
+    fun githubAppUpdater_validatesSha256AndEmptyArchiveCerts() {
+        val expectedHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+        assertEquals(
+            expectedHash,
+            GitHubAppUpdater.parseSha256FromRelease(
+                assetDigest = "sha256:${expectedHash.uppercase()}",
+                releaseNotes = "",
+                apkName = "A.S.U-v1.6.11.apk"
+            )
+        )
+        assertEquals(
+            expectedHash,
+            GitHubAppUpdater.parseSha256FromRelease(
+                assetDigest = null,
+                releaseNotes = "Catatan rilis\nAPK SHA-256: $expectedHash\nversionCode: 1006110",
+                apkName = "A.S.U-v1.6.11.apk"
+            )
+        )
+        assertEquals(
+            expectedHash,
+            GitHubAppUpdater.parseSha256FromRelease(
+                assetDigest = null,
+                releaseNotes = "$expectedHash  A.S.U-v1.6.11.apk",
+                apkName = "A.S.U-v1.6.11.apk"
+            )
+        )
+        assertNull(
+            GitHubAppUpdater.parseSha256FromRelease(
+                assetDigest = null,
+                releaseNotes = "Rilis biasa tanpa checksum",
+                apkName = "A.S.U-v1.6.11.apk"
+            )
+        )
+
+        assertTrue(GitHubAppUpdater.matchesExpectedSha256(expectedHash.uppercase(), expectedHash))
+        assertFalse(GitHubAppUpdater.matchesExpectedSha256("ffff", expectedHash))
+        assertTrue(GitHubAppUpdater.matchesExpectedSha256(expectedHash, null))
+
+        // Unsigned/unreadable APK certs must conflict when an installed app cert exists
+        assertTrue(GitHubAppUpdater.hasSignatureConflict(setOf("AA:BB"), emptySet()))
+        assertTrue(GitHubAppUpdater.hasSignatureConflict(setOf("AA:BB"), setOf("CC:DD")))
+        assertFalse(GitHubAppUpdater.hasSignatureConflict(setOf("AA:BB"), setOf("AA:BB")))
+        assertFalse(GitHubAppUpdater.hasSignatureConflict(emptySet(), setOf("AA:BB")))
+    }
+
+    @Test
+    fun webBrowserTool_upgradesPublicHttpToHttpsButKeepsLanHttp() {
+        assertEquals(
+            "https://example.com/berita",
+            com.example.device.WebBrowserTool.normalizeUrlForSecureFetch("http://example.com/berita")
+        )
+        assertEquals(
+            "https://kompas.com/tren",
+            com.example.device.WebBrowserTool.normalizeUrlForSecureFetch("kompas.com/tren")
+        )
+        assertEquals(
+            "http://localhost:11434/v1/chat/completions",
+            com.example.device.WebBrowserTool.normalizeUrlForSecureFetch("http://localhost:11434/v1/chat/completions")
+        )
+        assertEquals(
+            "http://192.168.1.100:1234/v1",
+            com.example.device.WebBrowserTool.normalizeUrlForSecureFetch("http://192.168.1.100:1234/v1")
+        )
+    }
+
+    @Test
+    fun virtualScreenPolicy_validatesCompatibilityRootModeTimeoutAndLaunchInputs() {
+        assertFalse(VirtualScreenPolicy.isAndroidSupported(29))
+        assertTrue(VirtualScreenPolicy.isAndroidSupported(30))
+        assertTrue(VirtualScreenPolicy.isAndroidSupported(35))
+
+        assertTrue(VirtualScreenPolicy.isRootModeUid(0))
+        assertFalse(VirtualScreenPolicy.isRootModeUid(2000))
+
+        assertEquals(SwitchScreenMode.BACKGROUND, VirtualScreenPolicy.parseSwitchScreenMode("background"))
+        assertEquals(SwitchScreenMode.MAIN, VirtualScreenPolicy.parseSwitchScreenMode("MAIN"))
+        assertEquals(SwitchScreenMode.CLOSE, VirtualScreenPolicy.parseSwitchScreenMode("close"))
+        assertNull(VirtualScreenPolicy.parseSwitchScreenMode("invalid"))
+
+        assertTrue(VirtualScreenPolicy.isValidPackageName("com.google.android.youtube"))
+        assertFalse(VirtualScreenPolicy.isValidPackageName("com.youtube; rm -rf /"))
+        assertTrue(VirtualScreenPolicy.isValidClassName("com.example.MainActivity\$Inner"))
+        assertFalse(VirtualScreenPolicy.isValidClassName("MainActivity && id"))
+
+        assertTrue(VirtualScreenPolicy.isValidLaunchUri("https://www.youtube.com/results?search_query=dewa+19"))
+        assertTrue(VirtualScreenPolicy.isValidLaunchUri("market://search?q=maps"))
+        assertFalse(VirtualScreenPolicy.isValidLaunchUri("javascript:alert(1)"))
+        assertFalse(VirtualScreenPolicy.isValidLaunchUri("https://example.com;id"))
+        assertFalse(VirtualScreenPolicy.isValidLaunchUri("https://example.com\nrm -rf"))
+
+        val base = 1_000_000L
+        assertFalse(VirtualScreenPolicy.shouldAutoShutdown(base, base + 9 * 60_000L))
+        assertTrue(VirtualScreenPolicy.shouldAutoShutdown(base, base + 10 * 60_000L))
+
+        val (summaryActive, detailActive) = VirtualScreenPolicy.buildStatusSummary(
+            featureEnabled = true,
+            androidSupported = true,
+            shizukuInstalled = true,
+            shizukuBinderAlive = true,
+            shizukuPermissionGranted = true,
+            isRootMode = true,
+            virtualDisplayActive = true,
+            targetingBackground = true,
+            displayId = 7,
+            lastError = null
+        )
+        assertEquals("Layar latar belakang aktif (#7)", summaryActive)
+        assertTrue(detailActive.contains("root", ignoreCase = true))
+
+        val promptRestricted = ToolSchemas.describeForPrompt(TurnTrigger.USER_TEXT, allowExternalOnly = true)
+        assertFalse(promptRestricted.contains("- switch_screen:"))
+        val promptNormal = ToolSchemas.describeForPrompt(TurnTrigger.USER_TEXT, allowExternalOnly = false)
+        assertTrue(promptNormal.contains("- switch_screen:"))
+    }
 }
+
 
 
 

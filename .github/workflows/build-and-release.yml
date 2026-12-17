@@ -9,7 +9,7 @@ on:
         default: "auto"
   push:
     branches:
-      - "**"
+      - "main"
     tags:
       - "v*"
 
@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: build-apk-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-apk:
@@ -474,12 +474,19 @@ jobs:
           fi
 
           APK_SIZE=$(stat -c%s "dist-apk/${{ env.APK_NAME }}" 2>/dev/null || wc -c < "dist-apk/${{ env.APK_NAME }}")
+          APK_SHA256=$(sha256sum "${{ env.APK_NAME }}" | awk '{print $1}')
+          printf '%s  %s\n' "${APK_SHA256}" "${{ env.APK_NAME }}" > "dist-apk/${{ env.APK_NAME }}.sha256"
+          printf '%s  %s\n' "${APK_SHA256}" "${{ env.APK_NAME }}" > "${{ env.APK_NAME }}.sha256"
+          if [ -f /tmp/release_notes.txt ]; then
+            printf '\nAPK SHA-256: %s\n' "${APK_SHA256}" >> /tmp/release_notes.txt
+          fi
           {
             echo "### APK Berhasil Dibangun"
             echo "- **File:** \`${{ env.APK_NAME }}\`"
             echo "- **App ID:** \`${{ env.APP_ID }}\`"
             echo "- **Versi:** \`${{ env.CLEAN_VERSION }}\` (versionCode \`${{ env.VERSION_CODE }}\`)"
             echo "- **Ukuran:** \`${APK_SIZE}\` bytes"
+            echo "- **APK SHA-256:** \`${APK_SHA256}\`"
             echo "- **Signing SHA-1:** \`${{ env.SIGN_SHA1 }}\` (${{ env.SHA1_MATCH_STATUS }})"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -505,10 +512,10 @@ jobs:
         run: |
           set +e
           if gh release view "${{ env.RELEASE_TAG }}" > /dev/null 2>&1; then
-            gh release upload "${{ env.RELEASE_TAG }}" "${{ env.APK_NAME }}" --clobber
+            gh release upload "${{ env.RELEASE_TAG }}" "${{ env.APK_NAME }}" "${{ env.APK_NAME }}.sha256" --clobber
             RC=$?
           else
-            gh release create "${{ env.RELEASE_TAG }}" "${{ env.APK_NAME }}" \
+            gh release create "${{ env.RELEASE_TAG }}" "${{ env.APK_NAME }}" "${{ env.APK_NAME }}.sha256" \
               --title "A.S.U ${{ env.RELEASE_TAG }}" \
               --notes-file /tmp/release_notes.txt
             RC=$?
