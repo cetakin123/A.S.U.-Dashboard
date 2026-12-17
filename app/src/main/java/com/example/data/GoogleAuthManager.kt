@@ -54,11 +54,59 @@ tailrec fun Context?.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+internal enum class CredentialCancelDisposition {
+    FALLBACK_TO_CLASSIC,
+    RESET_TO_IDLE
+}
+
+internal fun isSystemOrPlayServicesCancelMessage(message: String?): Boolean {
+    val msg = message?.trim().orEmpty()
+    if (msg.isEmpty()) return false
+    val markers = listOf(
+        "temporarily blocked",
+        "16:",
+        "statuscode=16",
+        "status code 16",
+        "cannot",
+        "unable",
+        "failed",
+        "unavailable",
+        "disconnected",
+        "binder",
+        "deadobject",
+        "no credential",
+        "developer",
+        "caller",
+        "timeout",
+        "timed out"
+    )
+    return markers.any { msg.contains(it, ignoreCase = true) }
+}
+
+internal fun classifyCredentialCancellation(
+    elapsedMs: Long,
+    errorMessage: String?,
+    hasLegacyFallback: Boolean,
+    previousCancellationCount: Int
+): CredentialCancelDisposition {
+    if (!hasLegacyFallback) return CredentialCancelDisposition.RESET_TO_IDLE
+    if (elapsedMs < 1500L || previousCancellationCount >= 1 || isSystemOrPlayServicesCancelMessage(errorMessage)) {
+        return CredentialCancelDisposition.FALLBACK_TO_CLASSIC
+    }
+    return CredentialCancelDisposition.RESET_TO_IDLE
+}
+
 class GoogleAuthManager(private val appContext: Context) {
     private val credentialManager: CredentialManager? by lazy {
         runCatching { CredentialManager.create(appContext) }.getOrNull()
     }
     private val authMutex = Mutex()
+
+    @Volatile
+    private var preferClassicForSession = false
+
+    @Volatile
+    private var consecutiveCmCancellations = 0
 
     private val _authState = MutableStateFlow<AuthUiState>(readInitialAuthState())
     val authState: StateFlow<AuthUiState> = _authState.asStateFlow()
@@ -207,7 +255,8 @@ class GoogleAuthManager(private val appContext: Context) {
      * - On Android 12 and below (API <= 32, including Android 10/11/12 & MIUI/POCO), launches
      *   native GoogleSignInClient picker directly via [onLaunchLegacySignInIntent].
      * - On Android 13+, uses Credential Manager (GetSignInWithGoogleOption) and automatically falls
-     *   back to native GoogleSignInClient if Credential Manager fails or is restricted.
+     *   back to native GoogleSignInClient if Credential Manager fails, is restricted, or is
+     *   prematurely cancelled/interrupted by the OS/Play Services.
      */
     suspend fun signInWithGoogle(
         activityContext: Context,
@@ -218,6 +267,12 @@ class GoogleAuthManager(private val appContext: Context) {
             val msg = "Firebase belum terkonfigurasi di APK ini$diag. Pastikan app/google-services.json (atau GitHub Secret GOOGLE_SERVICES_JSON) aktif saat build."
             _authState.value = AuthUiState.Error(msg)
             return Result.failure(IllegalStateException(msg))
+        }
+
+        val existing = runCatching { Firebase.auth.currentUser }.getOrNull()
+        if (existing != null) {
+            _authState.value = AuthUiState.SignedIn(existing.uid, existing.email, existing.displayName)
+            return Result.success(existing)
         }
 
         val activity = activityContext.findActivity()
@@ -235,7 +290,9 @@ class GoogleAuthManager(private val appContext: Context) {
         }
 
         val cm = credentialManager
-        if ((shouldPreferClassicGoogleSignIn() || cm == null) && onLaunchLegacySignInIntent != null) {
+        if ((shouldPreferClassicGoogleSignIn() || preferClassicForSession || cm == null) &&
+            onLaunchLegacySignInIntent != null
+        ) {
             return launchClassicGoogleSignIn(activity, serverClientId, onLaunchLegacySignInIntent)
         }
         if (cm == null) {
@@ -244,8 +301,25 @@ class GoogleAuthManager(private val appContext: Context) {
             return Result.failure(IllegalStateException(msg))
         }
 
+        _authState.value = AuthUiState.Loading
         return authMutex.withLock {
+            val latestUser = runCatching { Firebase.auth.currentUser }.getOrNull()
+            if (latestUser != null) {
+                _authState.value = AuthUiState.SignedIn(latestUser.uid, latestUser.email, latestUser.displayName)
+                return@withLock Result.success(latestUser)
+            }
+            if ((shouldPreferClassicGoogleSignIn() || preferClassicForSession) &&
+                onLaunchLegacySignInIntent != null
+            ) {
+                return@withLock launchClassicGoogleSignInLocked(
+                    activity = activity,
+                    serverClientId = serverClientId,
+                    onLaunchLegacySignInIntent = onLaunchLegacySignInIntent
+                )
+            }
+
             _authState.value = AuthUiState.Loading
+            val attemptStartMs = System.currentTimeMillis()
             try {
                 val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(serverClientId)
                     .build()
@@ -260,6 +334,8 @@ class GoogleAuthManager(private val appContext: Context) {
                 ) {
                     val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
                     val user = signInFirebaseWithGoogleIdToken(googleIdTokenCredential.idToken)
+                    consecutiveCmCancellations = 0
+                    preferClassicForSession = false
                     Result.success(user)
                 } else {
                     val msg = "Tipe kredensial yang dipilih bukan akun Google."
@@ -267,21 +343,45 @@ class GoogleAuthManager(private val appContext: Context) {
                     Result.failure(IllegalStateException(msg))
                 }
             } catch (e: GetCredentialCancellationException) {
-                Log.w("GoogleAuthManager", "CredentialManager cancelled: ${e.message}", e)
-                _authState.value = AuthUiState.Error(
-                    "Pemilihan akun Google dibatalkan atau terputus. Ketuk Masuk dengan Google untuk mencoba lagi."
+                val elapsedMs = (System.currentTimeMillis() - attemptStartMs).coerceAtLeast(0L)
+                val disposition = classifyCredentialCancellation(
+                    elapsedMs = elapsedMs,
+                    errorMessage = e.message,
+                    hasLegacyFallback = onLaunchLegacySignInIntent != null,
+                    previousCancellationCount = consecutiveCmCancellations
                 )
-                Result.failure(e)
+                consecutiveCmCancellations += 1
+                preferClassicForSession = true
+                Log.w(
+                    "GoogleAuthManager",
+                    "CredentialManager cancelled after ${elapsedMs}ms (disposition=$disposition): ${e.message}",
+                    e
+                )
+                val fallbackLauncher = onLaunchLegacySignInIntent
+                if (disposition == CredentialCancelDisposition.FALLBACK_TO_CLASSIC && fallbackLauncher != null) {
+                    return@withLock launchClassicGoogleSignInLocked(
+                        activity = activity,
+                        serverClientId = serverClientId,
+                        onLaunchLegacySignInIntent = fallbackLauncher
+                    )
+                }
+                _authState.value = AuthUiState.Idle
+                Result.success(null)
             } catch (e: CancellationException) {
+                if (_authState.value is AuthUiState.Loading) {
+                    refreshCurrentUser()
+                    if (_authState.value is AuthUiState.Loading) {
+                        _authState.value = AuthUiState.Idle
+                    }
+                }
                 throw e
             } catch (e: Exception) {
                 val fallbackLauncher = onLaunchLegacySignInIntent
-                val shouldFallbackToClassic = fallbackLauncher != null && (
-                    e is GetCredentialException ||
-                        e.message?.contains("16:", ignoreCase = true) == true ||
-                        e.message?.contains("temporarily blocked", ignoreCase = true) == true
-                    )
-                if (shouldFallbackToClassic && fallbackLauncher != null) {
+                val shouldFallbackToClassic = e is GetCredentialException ||
+                    e.message?.contains("16:", ignoreCase = true) == true ||
+                    e.message?.contains("temporarily blocked", ignoreCase = true) == true
+                if (fallbackLauncher != null && shouldFallbackToClassic) {
+                    preferClassicForSession = true
                     Log.w(
                         "GoogleAuthManager",
                         "CredentialManager failed (${e.javaClass.simpleName}); switching to classic GoogleSignInClient",
@@ -290,7 +390,7 @@ class GoogleAuthManager(private val appContext: Context) {
                     return@withLock launchClassicGoogleSignInLocked(
                         activity = activity,
                         serverClientId = serverClientId,
-                        onLaunchLegacySignInIntent = onLaunchLegacySignInIntent
+                        onLaunchLegacySignInIntent = fallbackLauncher
                     )
                 }
                 Log.e("GoogleAuthManager", "Google Sign-In failed", e)
@@ -304,9 +404,12 @@ class GoogleAuthManager(private val appContext: Context) {
         activity: Activity,
         serverClientId: String,
         onLaunchLegacySignInIntent: (Intent) -> Unit
-    ): Result<FirebaseUser?> = authMutex.withLock {
+    ): Result<FirebaseUser?> {
         _authState.value = AuthUiState.Loading
-        launchClassicGoogleSignInLocked(activity, serverClientId, onLaunchLegacySignInIntent)
+        return authMutex.withLock {
+            _authState.value = AuthUiState.Loading
+            launchClassicGoogleSignInLocked(activity, serverClientId, onLaunchLegacySignInIntent)
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -323,6 +426,9 @@ class GoogleAuthManager(private val appContext: Context) {
             onLaunchLegacySignInIntent(client.signInIntent)
             Result.success(null)
         } catch (e: CancellationException) {
+            if (_authState.value is AuthUiState.Loading) {
+                _authState.value = AuthUiState.Idle
+            }
             throw e
         } catch (e: Exception) {
             Log.e("GoogleAuthManager", "Failed launching classic GoogleSignIn intent", e)
@@ -352,14 +458,19 @@ class GoogleAuthManager(private val appContext: Context) {
                     )
                 }
                 val user = signInFirebaseWithGoogleIdToken(idToken)
+                consecutiveCmCancellations = 0
                 Result.success(user)
             } catch (e: CancellationException) {
+                if (_authState.value is AuthUiState.Loading) {
+                    _authState.value = AuthUiState.Idle
+                }
                 throw e
             } catch (e: ApiException) {
                 if (e.statusCode == GoogleSignInStatusCodes.SIGN_IN_CANCELLED ||
+                    e.statusCode == GoogleSignInStatusCodes.SIGN_IN_CURRENTLY_IN_PROGRESS ||
                     e.statusCode == com.google.android.gms.common.api.CommonStatusCodes.CANCELED
                 ) {
-                    Log.w("GoogleAuthManager", "Classic Google Sign-In cancelled by user (code=${e.statusCode})")
+                    Log.w("GoogleAuthManager", "Classic Google Sign-In cancelled/interrupted (code=${e.statusCode})")
                     _authState.value = AuthUiState.Idle
                     return@withLock Result.success(null)
                 }
@@ -479,6 +590,8 @@ class GoogleAuthManager(private val appContext: Context) {
                 buildGoogleSignInClient(appContext, clientId)?.signOut()?.awaitTask()
             }
             runCatching { Firebase.auth.signOut() }
+            preferClassicForSession = false
+            consecutiveCmCancellations = 0
             _authState.value = AuthUiState.Idle
         }
     }

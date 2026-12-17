@@ -484,8 +484,10 @@ class AndeeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private var autoSignInJob: Job? = null
+    private var signInJob: Job? = null
 
     fun attemptAutoSignIn(activityContext: Context) {
+        if (signInJob?.isActive == true) return
         autoSignInJob?.cancel()
         autoSignInJob = viewModelScope.launch {
             val res = AndeeRuntime.googleAuthManager.attemptAutoSignIn(activityContext)
@@ -500,8 +502,15 @@ class AndeeViewModel(application: Application) : AndroidViewModel(application) {
         activityContext: Context,
         onLaunchLegacySignInIntent: ((android.content.Intent) -> Unit)? = null
     ) {
-        autoSignInJob?.cancel()
-        viewModelScope.launch {
+        if (signInJob?.isActive == true) return
+        val pendingAuto = autoSignInJob
+        autoSignInJob = null
+        signInJob = viewModelScope.launch {
+            if (pendingAuto != null && pendingAuto.isActive) {
+                pendingAuto.cancel()
+                kotlinx.coroutines.withTimeoutOrNull(700L) { pendingAuto.join() }
+                kotlinx.coroutines.delay(120L)
+            }
             val res = AndeeRuntime.googleAuthManager.signInWithGoogle(
                 activityContext = activityContext,
                 onLaunchLegacySignInIntent = onLaunchLegacySignInIntent

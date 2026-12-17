@@ -103,7 +103,7 @@ class FirstSetupAndAuthUiTest {
         composeRule.setContent {
             AndeeTheme(darkTheme = true) {
                 FirstSetupAndAuthScreen(
-                    authState = AuthUiState.Error("Pemilihan akun Google dibatalkan atau terputus. Ketuk Masuk dengan Google untuk mencoba lagi."),
+                    authState = AuthUiState.Error("Koneksi internet bermasalah saat menghubungi Google. Cek jaringan lalu coba lagi."),
                     settings = AndeeSettings(agentCallName = "A.S.U", userCallName = "Bos"),
                     permissionStatus = PermissionStatusSnapshot(),
                     signedInEmail = null,
@@ -136,6 +136,55 @@ class FirstSetupAndAuthUiTest {
             assertTrue(result.isSuccess)
         }
         assertEquals(AuthUiState.Idle, authManager.authState.value)
+    }
+
+    @Test
+    fun `credential cancellation classifies premature or system interruptions for classic fallback`() {
+        assertEquals(
+            com.example.data.CredentialCancelDisposition.FALLBACK_TO_CLASSIC,
+            com.example.data.classifyCredentialCancellation(
+                elapsedMs = 350L,
+                errorMessage = "activity is cancelled by the user.",
+                hasLegacyFallback = true,
+                previousCancellationCount = 0
+            )
+        )
+        assertEquals(
+            com.example.data.CredentialCancelDisposition.FALLBACK_TO_CLASSIC,
+            com.example.data.classifyCredentialCancellation(
+                elapsedMs = 2400L,
+                errorMessage = "16: Caller has been temporarily blocked due to too many canceled sign-in prompts.",
+                hasLegacyFallback = true,
+                previousCancellationCount = 0
+            )
+        )
+        assertEquals(
+            com.example.data.CredentialCancelDisposition.FALLBACK_TO_CLASSIC,
+            com.example.data.classifyCredentialCancellation(
+                elapsedMs = 2400L,
+                errorMessage = "activity is cancelled by the user.",
+                hasLegacyFallback = true,
+                previousCancellationCount = 1
+            )
+        )
+        assertEquals(
+            com.example.data.CredentialCancelDisposition.RESET_TO_IDLE,
+            com.example.data.classifyCredentialCancellation(
+                elapsedMs = 2400L,
+                errorMessage = "activity is cancelled by the user.",
+                hasLegacyFallback = true,
+                previousCancellationCount = 0
+            )
+        )
+        assertEquals(
+            com.example.data.CredentialCancelDisposition.RESET_TO_IDLE,
+            com.example.data.classifyCredentialCancellation(
+                elapsedMs = 200L,
+                errorMessage = "activity is cancelled by the user.",
+                hasLegacyFallback = false,
+                previousCancellationCount = 0
+            )
+        )
     }
 }
 

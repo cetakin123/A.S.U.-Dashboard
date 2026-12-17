@@ -1728,6 +1728,59 @@ class ExampleUnitTest {
         val promptNormal = ToolSchemas.describeForPrompt(TurnTrigger.USER_TEXT, allowExternalOnly = false)
         assertTrue(promptNormal.contains("- switch_screen:"))
     }
+
+    @Test
+    fun credentialManagerCancellation_classifiesPrematureAndSystemInterruptionsForFallback() {
+        assertTrue(com.example.data.isSystemOrPlayServicesCancelMessage("16: Caller has been temporarily blocked."))
+        assertTrue(com.example.data.isSystemOrPlayServicesCancelMessage("Binder disconnected during credential fetch"))
+        assertFalse(com.example.data.isSystemOrPlayServicesCancelMessage("activity is cancelled by the user."))
+
+        assertEquals(
+            com.example.data.CredentialCancelDisposition.FALLBACK_TO_CLASSIC,
+            com.example.data.classifyCredentialCancellation(
+                elapsedMs = 400L,
+                errorMessage = "activity is cancelled by the user.",
+                hasLegacyFallback = true,
+                previousCancellationCount = 0
+            )
+        )
+        assertEquals(
+            com.example.data.CredentialCancelDisposition.FALLBACK_TO_CLASSIC,
+            com.example.data.classifyCredentialCancellation(
+                elapsedMs = 2500L,
+                errorMessage = "Caller has been temporarily blocked",
+                hasLegacyFallback = true,
+                previousCancellationCount = 0
+            )
+        )
+        assertEquals(
+            com.example.data.CredentialCancelDisposition.FALLBACK_TO_CLASSIC,
+            com.example.data.classifyCredentialCancellation(
+                elapsedMs = 2500L,
+                errorMessage = "activity is cancelled by the user.",
+                hasLegacyFallback = true,
+                previousCancellationCount = 1
+            )
+        )
+        assertEquals(
+            com.example.data.CredentialCancelDisposition.RESET_TO_IDLE,
+            com.example.data.classifyCredentialCancellation(
+                elapsedMs = 2500L,
+                errorMessage = "activity is cancelled by the user.",
+                hasLegacyFallback = true,
+                previousCancellationCount = 0
+            )
+        )
+        assertEquals(
+            com.example.data.CredentialCancelDisposition.RESET_TO_IDLE,
+            com.example.data.classifyCredentialCancellation(
+                elapsedMs = 250L,
+                errorMessage = "activity is cancelled by the user.",
+                hasLegacyFallback = false,
+                previousCancellationCount = 0
+            )
+        )
+    }
 }
 
 
